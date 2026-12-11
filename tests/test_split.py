@@ -105,3 +105,53 @@ class SkillTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SaudiReferenceMaterialTests(unittest.TestCase):
+    SA = os.path.dirname(pack_path("saudi_arabia"))
+
+    def test_listed_and_unverified(self):
+        from privacy_agent.packs import load_pack
+        pack = load_pack(pack_path("saudi_arabia"))
+        paths = {m["path"] for m in pack["reference_material"]}
+        self.assertIn("references/sectors/sama.md", paths)
+        self.assertEqual(len(paths), 10)
+        for m in pack["reference_material"]:
+            self.assertEqual(m["review_status"], "unverified")
+            self.assertIs(m["used_as_rule_source"], False)
+        refs = {r["source"] for rule in pack["rules"] for r in rule["source_refs"]}
+        self.assertEqual(refs, {"pdpl", "sa-transfer-reg"})   # rules never cite upstream summaries
+
+    def test_copies_are_verbatim_when_upstream_present(self):
+        up = os.path.join(ROOT, "ref", "PDPL-main", "pdpl-audit", "references")
+        if not os.path.isdir(up):
+            self.skipTest("upstream reference checkout not present")
+        for dp, _, fns in os.walk(up):
+            for fn in fns:
+                src = os.path.join(dp, fn)
+                dst = os.path.join(self.SA, "references", os.path.relpath(src, up))
+                with open(src, "rb") as a, open(dst, "rb") as b:
+                    self.assertEqual(a.read(), b.read(), dst)
+
+    def test_license_notice_kept(self):
+        with open(os.path.join(self.SA, "references", "README.md"), encoding="utf-8") as fh:
+            t = fh.read()
+        self.assertIn("Copyright (c) 2026 pdpl-audit contributors", t)
+        self.assertIn("not rule sources", t)
+
+    def test_validator_rejects_misuse(self):
+        import copy as _copy
+        from privacy_agent.packs import PackError, load_pack, validate_pack
+        with open(pack_path("saudi_arabia"), encoding="utf-8") as fh:
+            base = json.load(fh)
+        p = _copy.deepcopy(base); p["reference_material"][0]["used_as_rule_source"] = True
+        self.assertTrue(any("used_as_rule_source" in e for e in validate_pack(p)))
+        p = _copy.deepcopy(base); p["reference_material"][0]["path"] = "../../eu/pack.json"
+        self.assertTrue(any("inside the pack folder" in e for e in validate_pack(p)))
+        with tempfile.TemporaryDirectory() as d:
+            p = _copy.deepcopy(base); p["reference_material"][0]["path"] = "references/missing.md"
+            path = os.path.join(d, "pack.json")
+            with open(path, "w", encoding="utf-8") as fh:
+                json.dump(p, fh)
+            with self.assertRaises(PackError):
+                load_pack(path)

@@ -52,6 +52,12 @@ def pack_readme(p: Dict) -> str:
     L += ["", "## Not covered", ""] + [f"- {x}" for x in p["not_covered"]]
     for t, n in p["topic_notes"].items():
         L += ["", f"**{t}:** {n['note']}"]
+    if p.get("reference_material"):
+        L += ["", "## Reference material (not rule sources)", "",
+              "Kept for reviewers. Not verified by this project and not used to produce findings.", "",
+              "| File | Topic | Origin | Review |", "|---|---|---|---|"]
+        for m in p["reference_material"]:
+            L.append(f"| [{m['path']}]({m['path']}) | {m['title']} | {m['origin']} | {m['review_status']} |")
     L += ["", "## Reviewer checklist", "",
           "For each implemented rule, check against the official text (cite the language version used):",
           "",
