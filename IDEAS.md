@@ -1,58 +1,337 @@
-Product Roadmap & Core Differentiators
+# Product Vision, Ideas & Priorities
 
-This document outlines the strategic features and architectural concepts designed to make privacy-compliance-agent an industry-standard tool for multi-jurisdiction privacy engineering.
+## Vision
 
-1. Multi-Jurisdiction Conflict Matrix (Jurisdiction Matrix)
+`privacy-compliance-agent` aims to evaluate the same software product across multiple privacy jurisdictions, starting with the **European Union, US/California, China, and Saudi Arabia**.
 
-Instead of treating privacy laws in isolation, the agent cross-references findings against Saudi PDPL, EU GDPR, and California CCPA/CPRA simultaneously to highlight conflicting requirements.
-• Example Output:
-	• Finding: Google Analytics loads immediately on page visit.
-	• CCPA Status: Warning (Allowed under Opt-out model if "Do Not Sell/Share" link exists).
-	• GDPR Status: Critical Violation (Requires strict prior Opt-in consent under ePrivacy Directive).
-	• Saudi PDPL Status: Critical Violation (Requires explicit consent before collecting behavioral/tracking data).
+The tool will combine technical evidence, deployment context, and supporting documents to explain applicable requirements, shared controls, jurisdiction-specific differences, potential conflicts, and missing evidence.
 
-2. Automated Privacy Policy & DSR Generator (Code-to-Legal Sync)
+**Core question:**
 
-Developers often write privacy policies once and forget to update them when adding new third-party SDKs (e.g., Stripe, Sentry, OpenAI).
-• The Feature: The agent scans package.json, requirements.txt, and environment variables to detect all active data processors.
-• The Output: Auto-generates an up-to-date Data Processing Inventory and drafts missing clauses for the app's Privacy Policy, plus boilerplate API endpoints for Data Subject Requests (DSR) (e.g., /api/user/export-data and /api/user/delete-account).
+> What needs to change in this product to support the selected markets, and what evidence supports each recommendation?
 
-3. CI/CD "Privacy Gate" (GitHub Actions Integration)
+The global comparison tool is the main project. A separate Saudi-focused proof of concept can contribute reusable scanners, test cases, and lessons to its Saudi jurisdiction pack.
 
-Shift privacy compliance left by integrating the agent directly into Pull Requests.
-• The Feature: A lightweight GitHub Action workflow that runs on every PR.
-• The Output: Blocks merges if a developer accidentally commits unmasked PII (Saudi National IDs, US SSNs, EU IBANs), introduces an unapproved cross-border data transfer, or adds a new tracker without consent hooks.
+> **Roadmap status:** Everything below is planned unless explicitly marked as implemented. A jurisdiction being included in the roadmap does not mean comprehensive coverage or verified legal compliance.
 
-4. Data Flow & Cross-Border Residency Mapper
+## Priority Guide
 
-Both Saudi PDPL (Article 29) and EU GDPR (Chapter V) strictly regulate cross-border data transfers.
-• The Feature: Scans infrastructure-as-code files (Terraform, Docker, AWS/GCP configs, database connection strings) to detect server regions (e.g., us-east-1 vs me-central-1 vs eu-central-1).
-• The Output: Generates an ASCII/Mermaid diagram in the report showing where user data originates, where it is processed, and whether Standard Contractual Clauses (SCCs) or Transfer Risk Assessments (TRAs) are legally required.
+| Priority | Meaning | Delivery target |
+| --- | --- | --- |
+| **P0 — Foundation** | Required for trustworthy findings and meaningful comparisons | Build first |
+| **P1 — Initial Product** | Required for the first useful end-to-end release | Build after the foundation works |
+| **P2 — Integrations & Workflow** | Makes the working product easier to adopt and maintain | Build after initial validation |
+| **P3 — Expansion** | Adds breadth, convenience, or advanced automation | Build after the core is reliable |
 
-5. "One-Click" Remediation Patches
+Priorities describe build order, not the importance of a legal requirement. Only change an item's status when its acceptance criteria have been met.
 
-Auditing is only half the battle; developers want fixes.
-• The Feature: After generating the compliance report, the agent offers interactive code patches.
-• The Output: Wraps analytics scripts in consent-checking hooks, adds PII masking middleware to application loggers, and configures secure HTTP headers (Strict-Transport-Security, Content-Security-Policy).
+## Priority Overview
 
+| # | Idea | Priority | Status |
+| --- | --- | --- | --- |
+| 1 | Applicability & Scoping Engine | **P0** | Planned |
+| 2 | Evidence Model & Versioned Jurisdiction Packs | **P0** | Planned |
+| 3 | Audit Data Protection | **P0** | Planned |
+| 4 | Evaluation & Benchmark Fixtures | **P0** | Planned |
+| 5 | Multi-Jurisdiction Requirements & Conflict Matrix | **P1** | Planned |
+| 6 | AI & LLM Privacy Checks | **P1** | Planned |
+| 7 | Data Flow & Cross-Border Transfer Mapper | **P1** | Planned |
+| 8 | CLI, Reports & Agent Integration | **P1** | Planned |
+| 9 | Cloud Infrastructure Checks | **P2** | Planned |
+| 10 | CI/CD Privacy Gate & Change Tracking | **P2** | Planned |
+| 11 | Reviewable Remediation Patches | **P2** | Planned |
+| 12 | Processing Inventory, Policy Drafts & DSR Assistance | **P3** | Planned |
+| 13 | Additional Jurisdictions & Interfaces | **P3** | Planned |
 
-6. AI & LLM Privacy Guardrails (For AI Engineers)
+## 1. Applicability & Scoping Engine
 
-Modern applications frequently send user prompts and RAG context to external foundation models (OpenAI, Anthropic, Bedrock, Vertex AI), creating severe compliance risks under EU AI Act, GDPR, and Saudi PDPL.
-• The Feature: Scans LLM client calls, prompt templates, and vector database ingestion pipelines.
-• The Output: Flags unmasked PII (SSNs, National IDs, health records) sent to external LLM APIs, verifies zero-data-retention (ZDR) headers/configurations, and checks for automated decision-making disclosures required by GDPR Article 22 and PDPL.
+**Priority: P0 — Foundation**  
+**Status: Planned**
 
-7. Cloud Infrastructure & Sovereign Residency Auditor (For Cloud Engineers)
+Collect the context needed to decide which rules require evaluation before interpreting a code finding.
 
-Designed specifically for multi-region cloud deployments across AWS, Oracle Cloud (OCI), Azure, and GCP.
-• The Feature: Deep-scans Infrastructure-as-Code (Terraform, CloudFormation, Kubernetes manifests, Helm charts) for compliance drift.
-• The Output:
-	• Sovereign Cloud Mapping: Verifies that Saudi user workloads target me-central-1 (AWS Riyadh) or OCI Jeddah/Riyadh regions, and EU workloads target eu-central-1 / eu-west-1.
-	• Encryption & KMS Enforcement: Checks that S3 buckets, RDS/Oracle Autonomous Databases, and EBS volumes enforce Customer-Managed Keys (CMK) and TLS 1.2+ in transit to satisfy NCA ECC/CCC and GDPR Article 32.
+**Inputs:**
 
-8. Upcoming Jurisdictions (Global Expansion)
+- Target markets and relevant establishments.
+- Sector and customer type, including consumer, enterprise, government, and regulated use cases.
+- Types of personal data, processing purposes, and relevant scale or thresholds.
+- The organization's role for each processing activity.
+- Providers, subprocessors, deployment locations, and known cross-border access.
+- Existing contracts, policies, assessments, and configuration evidence.
 
-To support enterprises expanding globally (Outbound) and entering regulated markets (Inbound), the rule engine will expand to cover:
-• United Kingdom: UK GDPR & Data Protection Act 2018 (including IDTA cross-border rules).
-• Australia: Privacy Act 1988 & Australian Privacy Principles (APPs).
-• China: Personal Information Protection Law (PIPL) — focusing on strict separate-consent triggers and mandatory security assessments for cross-border data transfers.
+**Output:** A reusable scope profile with applicability decisions, reasons, assumptions, and unanswered questions.
+
+**Done when:** A user can save and reuse a scope profile, and missing context produces an explicit question or `Needs evidence` outcome.
+
+## 2. Evidence Model & Versioned Jurisdiction Packs
+
+**Priority: P0 — Foundation**  
+**Status: Planned**
+
+Separate discovered technical facts from jurisdiction-specific interpretations. Reuse the same evidence across all selected packs.
+
+**Each finding should include:**
+
+- Stable finding ID and rule ID.
+- File and line, configuration path, document reference, or user declaration.
+- Evidence origin: static scan, runtime observation, configuration, document, or declaration.
+- Whether the evidence is observed or inferred, and its confidence level.
+- Applicable jurisdiction, requirement, and official source.
+- Rule version, effective date where verified, and last-reviewed date.
+- Applicability rationale, missing evidence, and recommended action.
+
+**Finding outcomes:** `Check passed`, `Potential issue`, `Needs evidence`, `Not applicable`, and `Not evaluated`.
+
+Track technical severity, confidence, and need for human review separately. `Check passed` applies only to the evaluated check and is not a compliance certification.
+
+**Initial jurisdiction packs:**
+
+| Pack | Initial coverage target |
+| --- | --- |
+| EU | Selected GDPR requirements and relevant ePrivacy checks |
+| US/California | Selected CCPA/CPRA requirements; separate federal, state, and sector modules as coverage grows |
+| China | Selected PIPL requirements and applicable cross-border transfer rules |
+| Saudi Arabia | Selected PDPL requirements and implementing and transfer rules; separate sector and cybersecurity modules |
+
+California coverage must not be presented as complete US coverage. Likewise, EU coverage must not imply coverage of every European jurisdiction. AI governance and cybersecurity frameworks should be separately labeled and scoped.
+
+**Done when:** Each pack evaluates a small documented set of checks against common evidence, cites reviewed sources, and clearly exposes unsupported areas.
+
+## 3. Audit Data Protection
+
+**Priority: P0 — Foundation**  
+**Status: Planned**
+
+Define how the tool handles the code, documents, and data it inspects.
+
+- Provide a local scanner path that does not require an external LLM.
+- Make external model analysis an explicit configuration choice, with clear disclosure of what may be transmitted.
+- Limit scanned paths and exclude sensitive files by default where appropriate.
+- Mask detected secrets and personal data in findings and reports.
+- Minimize retained evidence and support deletion of temporary artifacts.
+- Keep external document and repository content as untrusted input; prevent it from overriding audit instructions or authorizing actions.
+
+**Done when:** Fixtures verify masking, configured exclusions, and that local scanning does not transmit content externally. Document remaining limits of masking and model-assisted review.
+
+## 4. Evaluation & Benchmark Fixtures
+
+**Priority: P0 — Foundation**  
+**Status: Planned**
+
+Build synthetic fixtures alongside each scanner and rule. Include known issues, safe patterns, incomplete context, and non-applicable cases.
+
+Measure precision, recall where ground truth is available, false positives, applicability outcomes, and runtime. Evaluate deterministic checks separately from model-generated interpretations.
+
+**Done when:** Every implemented rule has meaningful positive, negative, and insufficient-evidence cases. Publish benchmark scope and measured limitations without inventing accuracy claims.
+
+## 5. Multi-Jurisdiction Requirements & Conflict Matrix
+
+**Priority: P1 — Initial Product**  
+**Status: Planned**  
+**Depends on: 1, 2, 3, 4**
+
+Compare one product and its evidence across the four initial jurisdiction packs.
+
+**Classify comparison results as:**
+
+- **Shared requirement:** A common engineering control can support multiple requirements.
+- **Jurisdiction-specific requirement:** Additional work is needed for a particular scope.
+- **Compatible difference:** Different requirements can be satisfied together.
+- **Potential conflict:** Requirements may compete under the stated facts and require review.
+- **Insufficient evidence:** The available information cannot support a conclusion.
+
+Differences in opt-in and opt-out models must not automatically be labeled legal conflicts. Avoid a single global compliance score that hides coverage gaps.
+
+**Illustrative report layout, not a legal assessment:**
+
+| Topic | EU | US/California | China | Saudi Arabia |
+| --- | --- | --- | --- | --- |
+| External model processing | Evidence + scoped result | Evidence + scoped result | Evidence + scoped result | Evidence + scoped result |
+| Retention and deletion | Evidence + scoped result | Evidence + scoped result | Evidence + scoped result | Evidence + scoped result |
+| Cross-border transfers | Evidence + scoped result | Evidence + scoped result | Evidence + scoped result | Evidence + scoped result |
+
+**Done when:** One fixture produces a four-pack comparison with traceable evidence, explicit scope, and clear unsupported or unknown results.
+
+## 6. AI & LLM Privacy Checks
+
+**Priority: P1 — Initial Product**  
+**Status: Planned**  
+**Depends on: 1, 2, 3, 4**
+
+Start with Python applications using external model APIs, then expand provider and language coverage.
+
+**Initial checks:**
+
+- Detect supported model client calls and known outbound endpoints.
+- Identify potential personal data in prompts, uploaded files, RAG context, and logs where supported analysis can establish a path.
+- Inspect visible masking, logging, retention, and deletion configuration.
+- Record unknown destinations and incomplete data-flow analysis.
+- Separate application settings from provider account settings and contractual commitments.
+
+An external API call or a personal-data match alone is not proof of a violation. Zero-data-retention claims require supporting provider documentation and account or contract evidence where relevant; request headers alone are insufficient to establish the full commitment.
+
+**Done when:** Supported fixtures produce evidence-backed findings, safe patterns avoid known false positives, and unresolvable settings remain `Needs evidence`.
+
+## 7. Data Flow & Cross-Border Transfer Mapper
+
+**Priority: P1 — Initial Product**  
+**Status: Planned**  
+**Depends on: 1, 2, 6**
+
+Create a common data-flow model from source code, configuration, infrastructure files, documents, and user declarations.
+
+Distinguish collection, storage, inference, logs, backups, support access, and subprocessors. Keep inferred edges separate from confirmed observations.
+
+Map transfer-related questions and missing safeguards against the selected jurisdiction packs. Location alone must not determine legality. For China, evaluate applicable transfer pathways, thresholds, and exemptions rather than assuming every transfer requires the same procedure.
+
+**Output:** A Mermaid diagram, a machine-readable flow inventory, and scoped transfer findings with evidence gaps.
+
+**Done when:** A sample application produces a traceable flow map, with uncertainty and missing contract or provider evidence visible in the report.
+
+## 8. CLI, Reports & Agent Integration
+
+**Priority: P1 — Initial Product**  
+**Status: Planned**  
+**Depends on: 5, 6, 7**
+
+Expose a shared scanner and reporting core through a CLI and an agent skill. Keep deterministic collection and rule evaluation reusable outside an agent session.
+
+**Report contents:**
+
+- Scope, evaluated rule versions, and coverage summary.
+- Four-jurisdiction comparison and data-flow map.
+- Findings, masked evidence, missing inputs, and recommended actions.
+- Explicit separation of completed checks, unassessed checks, and review requirements.
+
+**Formats:** Markdown for review and JSON for integrations. Clearly label model-generated explanations.
+
+**Done when:** A documented command audits the sample project and generates both formats, and the agent integration reuses the same findings.
+
+## 9. Cloud Infrastructure Checks
+
+**Priority: P2 — Integrations & Workflow**  
+**Status: Planned**  
+**Depends on: 2, 7, 8**
+
+Start with Terraform for AWS, then expand to Kubernetes, CloudFormation, Helm, OCI, Azure, and GCP.
+
+Inspect region configuration, public access, encryption settings, key management, retention, logging, and relevant access controls. Identify whether evidence describes declared infrastructure or verified deployed state.
+
+Validate provider region mappings. For example, AWS `me-central-1` is the UAE region, not Riyadh. Regional deployment, customer-managed keys, and a particular TLS setting must not be treated as universal proof of privacy compliance. Evaluate them against scoped requirements and organizational policies.
+
+**Done when:** Supported configurations produce accurate evidence and findings without confusing geography, planned infrastructure, and runtime state.
+
+## 10. CI/CD Privacy Gate & Change Tracking
+
+**Priority: P2 — Integrations & Workflow**  
+**Status: Planned**  
+**Depends on: 4, 8**
+
+Run checks on pull requests, compare against a baseline, and report new or changed findings. Also distinguish product changes from rule-pack updates.
+
+Make merge blocking configurable by rule, confidence, and severity. Start with report-only operation. Route ambiguous legal interpretations to review rather than automatically treating them as confirmed violations.
+
+Support documented suppressions with an owner, reason, and expiry. Reports and CI annotations must mask personal data and secrets.
+
+**Done when:** A sample pull request shows a meaningful change report and configured gating behaves predictably.
+
+## 11. Reviewable Remediation Patches
+
+**Priority: P2 — Integrations & Workflow**  
+**Status: Planned**  
+**Depends on: 4, 8**
+
+Generate proposed patches tied to specific findings. Begin with narrow, testable changes such as log masking or explicitly configured retention settings.
+
+Show the diff, expected effect, assumptions, and relevant checks before application. Keep infrastructure changes, deletion behavior, consent logic, and contract decisions subject to appropriate review.
+
+**Done when:** A supported fixture can receive a reviewed patch and pass the relevant functional and privacy checks without exposing sensitive data.
+
+## 12. Processing Inventory, Policy Drafts & DSR Assistance
+
+**Priority: P3 — Expansion**  
+**Status: Planned**  
+**Depends on: 1, 2, 7, 8**
+
+Use discovered providers and data flows to draft a processing inventory and suggest documentation updates.
+
+Dependency manifests reveal candidate integrations, not proof that a processor is active or receiving data. Require confirmation and document evidence gaps before presenting the inventory as verified.
+
+Draft privacy notice updates and data-subject-request implementation plans. Generated export or deletion scaffolding must account for identity verification, authorization, downstream systems, and applicable retention exceptions before production use.
+
+**Done when:** Drafts link back to evidence and explicitly distinguish verified facts, assumptions, and unanswered questions.
+
+## 13. Additional Jurisdictions & Interfaces
+
+**Priority: P3 — Expansion**  
+**Status: Planned**  
+**Depends on: validated initial release**
+
+- Add UK and Australian jurisdiction packs using reviewed official sources.
+- Expand US state and sector-specific coverage as separate modules.
+- Extend EU national and sector-specific checks where needed.
+- Expand AI governance and cybersecurity modules with their own applicability logic.
+- Add provider connectors, runtime checks, a dashboard, or an API when validated workflows justify them.
+
+Every new pack should follow the same evidence schema, source-review process, and benchmark requirements. A dashboard is optional; it is not a dependency for the first release.
+
+## Suggested Project Structure
+
+The following structure is proposed, not a description of existing implementation:
+
+```text
+src/privacy_agent/
+  scope/
+  evidence/
+  scanners/
+  rules/
+  comparison/
+  reports/
+  cli/
+jurisdictions/
+  eu/
+  us_california/
+  china/
+  saudi_arabia/
+skills/privacy-audit/
+examples/
+tests/fixtures/
+docs/
+```
+
+## Build Order & Release Criteria
+
+| Stage | Priorities | Deliverable | Exit criteria |
+| --- | --- | --- | --- |
+| Foundation | P0 | Scope schema, evidence model, local scanning protections, small rule packs, fixtures | Each initial pack has reviewed checks and meaningful tests; unknowns remain visible |
+| First end-to-end release | P1 | Python AI sample, supported scanners, flow map, four-pack comparison, CLI and reports | A reproducible audit generates traceable Markdown and JSON results across all four packs |
+| Developer workflow | P2 | Infrastructure coverage, CI reporting, baselines, reviewed patches | Documented integration works on representative projects with measured limitations |
+| Expansion | P3 | Additional packs, documentation assistance, optional interfaces | New coverage meets the same review and evaluation requirements |
+
+### First Release Scope
+
+Use one synthetic Python AI/RAG application with a documented external model integration. Compare a small, explicitly listed set of questions across all four initial packs, focusing on data disclosure, retention/deletion, and cross-border processing.
+
+Include Terraform inputs for region and data-flow discovery where useful; broader infrastructure-control auditing belongs to P2. Use the separate Saudi proof of concept as one source of reusable components and fixtures, while preserving the global tool's shared evidence model.
+
+**A limited comparison across four packs is the target; comprehensive coverage of four legal systems is not a first-release claim.**
+
+## Source Maintenance & Project Boundaries
+
+- Use official primary sources for implemented legal rules and preserve references to the relevant provisions.
+- Distinguish legal obligations, sector-specific controls, provider commitments, and engineering recommendations.
+- Track source language, review status, effective dates, amendments, and rule versions. Surface stale or unreviewed references.
+- Preserve original licenses, copyright notices, and attribution when reusing upstream work.
+- Treat assessments as engineering support. The tool does not provide legal advice, regulatory certification, or market-entry authorization.
+- A clean scan means no issue was found within the evaluated scope and available evidence; it does not establish complete compliance.
+
+### Starting Reference Portals
+
+These are research starting points, not a claim that every rule has been verified:
+
+- [EU GDPR — EUR-Lex](https://eur-lex.europa.eu/eli/reg/2016/679/oj)
+- [European Commission — Data Protection](https://commission.europa.eu/law/law-topic/data-protection_en)
+- [California Privacy Protection Agency — Law & Regulations](https://cppa.ca.gov/regulations/)
+- [Cyberspace Administration of China](https://www.cac.gov.cn/)
+- [SDAIA — Personal Data Protection Platform](https://dgp.sdaia.gov.sa/)
+
