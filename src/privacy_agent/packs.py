@@ -117,6 +117,16 @@ def validate_pack(pack: Dict[str, Any]) -> List[str]:
                 errs.append(f"{w}: unknown source {ref.get('source')}")
             if not ref.get("provision"):
                 errs.append(f"{w}: source reference needs a provision")
+    for i, m in enumerate(pack.get("reference_material", [])):
+        w = f"reference_material[{i}]"
+        for k in ("path", "title", "origin", "note"):
+            need(m, k, str, w)
+        if m.get("review_status") not in REVIEW_STATUSES:
+            errs.append(f"{w}: invalid review_status")
+        if m.get("used_as_rule_source") is not False:
+            errs.append(f"{w}: reference material must declare used_as_rule_source = false")
+        if isinstance(m.get("path"), str) and (m["path"].startswith(("/", "\\")) or ".." in m["path"].split("/")):
+            errs.append(f"{w}: path must stay inside the pack folder")
     if pid and not re.match(r"^[a-z_]+$", pid):
         errs.append("pack: pack_id must be lowercase snake_case")
     return errs
@@ -129,6 +139,9 @@ def load_pack(path: str) -> Dict[str, Any]:
     except (OSError, ValueError) as exc:
         raise PackError(f"cannot read pack {os.path.basename(path)}: {exc.__class__.__name__}") from None
     errs = validate_pack(pack)
+    for m in pack.get("reference_material", []) if isinstance(pack, dict) else []:
+        if isinstance(m.get("path"), str) and not os.path.isfile(os.path.join(os.path.dirname(path), m["path"])):
+            errs.append(f"reference_material: file not found: {m['path']}")
     if errs:
         raise PackError(f"invalid pack {os.path.basename(path)}: " + "; ".join(errs))
     # derive per-rule review status from its sources (weakest wins)
