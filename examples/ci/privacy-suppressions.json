@@ -1,0 +1,8 @@
+[
+  {
+    "rule_id": "CN-PIPL-DEL-01",
+    "owner": "privacy-engineering",
+    "reason": "Example only: deletion job tracked in an internal ticket",
+    "expires": "2027-03-31"
+  }
+]

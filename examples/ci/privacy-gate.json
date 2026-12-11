@@ -1,0 +1,7 @@
+{
+  "mode": "report-only",
+  "allow_unverified_rules": false,
+  "fail_on": [
+    {"outcome": "Potential issue", "min_severity": "medium", "min_confidence": "medium", "only_new": true}
+  ]
+}

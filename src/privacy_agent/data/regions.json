@@ -1,0 +1,52 @@
+{
+  "schema_version": "1",
+  "aws": {
+    "source": {
+      "url": "https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-regions.html",
+      "checked_on": "2026-12-11",
+      "note": "Region code -> geography as listed by AWS (34 Regions on the page). China Regions are not listed there; the two entries marked verified=false come from general knowledge and must be confirmed. No AWS Region in Saudi Arabia was listed on the checked date."
+    },
+    "regions": {
+      "us-east-1": {"name": "US East (N. Virginia)", "country": "US", "verified": true},
+      "us-east-2": {"name": "US East (Ohio)", "country": "US", "verified": true},
+      "us-west-1": {"name": "US West (N. California)", "country": "US", "verified": true},
+      "us-west-2": {"name": "US West (Oregon)", "country": "US", "verified": true},
+      "af-south-1": {"name": "Africa (Cape Town)", "country": "ZA", "verified": true},
+      "ap-east-1": {"name": "Asia Pacific (Hong Kong)", "country": "HK", "verified": true},
+      "ap-east-2": {"name": "Asia Pacific (Taipei)", "country": "TW", "verified": true},
+      "ap-south-1": {"name": "Asia Pacific (Mumbai)", "country": "IN", "verified": true},
+      "ap-south-2": {"name": "Asia Pacific (Hyderabad)", "country": "IN", "verified": true},
+      "ap-southeast-1": {"name": "Asia Pacific (Singapore)", "country": "SG", "verified": true},
+      "ap-southeast-2": {"name": "Asia Pacific (Sydney)", "country": "AU", "verified": true},
+      "ap-southeast-3": {"name": "Asia Pacific (Jakarta)", "country": "ID", "verified": true},
+      "ap-southeast-4": {"name": "Asia Pacific (Melbourne)", "country": "AU", "verified": true},
+      "ap-southeast-5": {"name": "Asia Pacific (Malaysia)", "country": "MY", "verified": true},
+      "ap-southeast-6": {"name": "Asia Pacific (New Zealand)", "country": "NZ", "verified": true},
+      "ap-southeast-7": {"name": "Asia Pacific (Thailand)", "country": "TH", "verified": true},
+      "ap-northeast-1": {"name": "Asia Pacific (Tokyo)", "country": "JP", "verified": true},
+      "ap-northeast-2": {"name": "Asia Pacific (Seoul)", "country": "KR", "verified": true},
+      "ap-northeast-3": {"name": "Asia Pacific (Osaka)", "country": "JP", "verified": true},
+      "ca-central-1": {"name": "Canada (Central)", "country": "CA", "verified": true},
+      "ca-west-1": {"name": "Canada West (Calgary)", "country": "CA", "verified": true},
+      "eu-central-1": {"name": "Europe (Frankfurt)", "country": "DE", "verified": true},
+      "eu-central-2": {"name": "Europe (Zurich)", "country": "CH", "verified": true},
+      "eu-west-1": {"name": "Europe (Ireland)", "country": "IE", "verified": true},
+      "eu-west-2": {"name": "Europe (London)", "country": "GB", "verified": true},
+      "eu-west-3": {"name": "Europe (Paris)", "country": "FR", "verified": true},
+      "eu-south-1": {"name": "Europe (Milan)", "country": "IT", "verified": true},
+      "eu-south-2": {"name": "Europe (Spain)", "country": "ES", "verified": true},
+      "eu-north-1": {"name": "Europe (Stockholm)", "country": "SE", "verified": true},
+      "il-central-1": {"name": "Israel (Tel Aviv)", "country": "IL", "verified": true},
+      "mx-central-1": {"name": "Mexico (Central)", "country": "MX", "verified": true},
+      "me-south-1": {"name": "Middle East (Bahrain)", "country": "BH", "verified": true},
+      "me-central-1": {"name": "Middle East (UAE)", "country": "AE", "verified": true},
+      "sa-east-1": {"name": "South America (Sao Paulo)", "country": "BR", "verified": true},
+      "cn-north-1": {"name": "China (Beijing)", "country": "CN", "verified": false},
+      "cn-northwest-1": {"name": "China (Ningxia)", "country": "CN", "verified": false}
+    }
+  },
+  "country_groups": {
+    "EU": ["AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE"],
+    "EEA_NON_EU": ["IS", "LI", "NO"]
+  }
+}
