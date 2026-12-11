@@ -130,8 +130,9 @@ class SaudiReferenceMaterialTests(unittest.TestCase):
             for fn in fns:
                 src = os.path.join(dp, fn)
                 dst = os.path.join(self.SA, "references", os.path.relpath(src, up))
+                # compare content with line endings normalised (git may check out CRLF on Windows)
                 with open(src, "rb") as a, open(dst, "rb") as b:
-                    self.assertEqual(a.read(), b.read(), dst)
+                    self.assertEqual(a.read().replace(b"\r\n", b"\n"), b.read().replace(b"\r\n", b"\n"), dst)
 
     def test_license_notice_kept(self):
         with open(os.path.join(self.SA, "references", "README.md"), encoding="utf-8") as fh:
