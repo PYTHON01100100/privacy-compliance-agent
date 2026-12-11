@@ -1,0 +1,49 @@
+{
+  "schema_version": "1",
+  "product": {
+    "name": "Synthetic RAG support assistant",
+    "description": "SYNTHETIC example: answers customer questions using indexed support tickets and an external model API."
+  },
+  "sector": "general",
+  "customer_types": ["consumer"],
+  "markets": {
+    "eu": {"established_in_eu": true, "offers_to_or_monitors_individuals_in_eu": true},
+    "us_california": {"does_business_in_california": true, "meets_ccpa_business_definition": null},
+    "china": {"processes_in_mainland_china": false, "offers_to_or_analyses_individuals_in_china": true},
+    "saudi_arabia": {"processes_in_kingdom": false, "processes_residents_data": true}
+  },
+  "facts": {"china": {"cross_border_pathway": null, "ciio_or_volume_threshold": null}},
+  "processing_activities": [
+    {
+      "id": "support-assistant",
+      "description": "Answer support questions with retrieved ticket context",
+      "role": "controller",
+      "purposes": ["customer support"],
+      "data_categories": ["contact details", "support ticket content"],
+      "data_subjects": ["customers"]
+    }
+  ],
+  "providers": [
+    {
+      "name": "OpenAI",
+      "service": "LLM API",
+      "role": "processor",
+      "processing_countries": ["US"],
+      "receives_data_categories": ["contact details", "support ticket content"],
+      "notes": "Location is a user declaration for this synthetic example, not a statement about the provider."
+    }
+  ],
+  "data_stores": [
+    {"name": "ticket exports bucket", "match": "ticket_exports", "contains_data_categories": ["contact details"]}
+  ],
+  "deployment": {"hosting_countries": ["DE"], "remote_access_from_countries": null},
+  "documents": [
+    {"id": "dpa-openai", "type": "provider_agreement", "status": "present", "applies_to_providers": ["OpenAI"], "jurisdictions": ["*"]},
+    {"id": "eu-transfer", "type": "transfer_mechanism", "status": "present", "applies_to_providers": ["OpenAI"], "jurisdictions": ["eu"],
+     "attributes": {"mechanism": "declared by user; not reviewed"}},
+    {"id": "privacy-notice", "type": "privacy_notice", "status": "present", "jurisdictions": ["*"],
+     "attributes": {"discloses_retention": false, "discloses_cross_border_transfer": true}},
+    {"id": "openai-retention", "type": "provider_retention_terms", "status": "unknown", "applies_to_providers": ["OpenAI"]}
+  ],
+  "legal_retention_obligations": []
+}

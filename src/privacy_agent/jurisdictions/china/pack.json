@@ -1,0 +1,133 @@
+{
+  "schema_version": "1",
+  "pack_id": "china",
+  "name": "China (selected PIPL checks)",
+  "pack_version": "0.1.0",
+  "coverage_statement": "Selected Personal Information Protection Law articles. The CAC cross-border data rules (security assessment measures, standard contract measures, 2024 Provisions on promoting and regulating cross-border data flows) were not reviewed, so transfer pathways, volume thresholds and exemptions are NOT evaluated: the pack records which pathway the user declares and asks for review.",
+  "not_covered": [
+    "CAC cross-border measures and 2024 Provisions (thresholds, exemptions)",
+    "Art 40 volume thresholds and CIIO determinations",
+    "Sensitive personal information (Arts 28-32), minors, automated decision-making",
+    "Data Security Law, Cybersecurity Law, generative AI measures"
+  ],
+  "sources": [
+    {
+      "id": "pipl",
+      "title": "Personal Information Protection Law of the People's Republic of China (个人信息保护法)",
+      "url": "http://www.cac.gov.cn/2021-08/20/c_1631050028355286.htm",
+      "language": "zh",
+      "review_status": "provision_text_checked",
+      "reviewed_on": "2026-12-11",
+      "effective_date": "2021-11-01",
+      "review_note": "Arts 3, 6, 19, 21, 23, 38, 39, 40, 47, 55 and 74 (effective date) checked against the CAC-hosted Chinese text with machine-assisted translation; not a legal review. The NPC-hosted text could not be retrieved (TLS failure)."
+    }
+  ],
+  "home_countries_group": ["CN"],
+  "home_assumption": "Only mainland China (country code CN) is treated as inside the perimeter; Hong Kong, Macao and Taiwan are treated as outside (assumption; confirm with counsel).",
+  "applicability": {
+    "condition": {"any": [
+      {"fact": "markets.china.processes_in_mainland_china", "equals": true},
+      {"fact": "markets.china.offers_to_or_analyses_individuals_in_china", "equals": true}
+    ]},
+    "rationale": "PIPL Art 3: processing within mainland China, or processing outside China of information of individuals in China for the purpose of providing products/services to them or analysing/assessing their behaviour.",
+    "source_refs": [{"source": "pipl", "provision": "Art 3"}]
+  },
+  "questions": {
+    "markets.china.processes_in_mainland_china": "Is any of this processing carried out within mainland China?",
+    "markets.china.offers_to_or_analyses_individuals_in_china": "Does the product provide products/services to, or analyse the behaviour of, individuals in mainland China?",
+    "facts.china.cross_border_pathway": "Which PIPL Art 38 pathway is relied on for outbound transfers (CAC security assessment, certification, CAC standard contract, other/exemption)?",
+    "facts.china.ciio_or_volume_threshold": "Is the organisation a CIIO, or does it reach a CAC-specified processing volume (PIPL Art 40)?"
+  },
+  "rules": [
+    {
+      "rule_id": "CN-PIPL-ENT-01", "version": "0.1.0", "implemented": true,
+      "topic": "external_disclosure", "control": "provider_agreement", "category": "legal_requirement",
+      "title": "Agreement with entrusted party (model provider acting on instructions)",
+      "requirement": "When entrusting processing, agree purpose, period, method, types of personal information, protection measures and rights/duties, and supervise the trustee.",
+      "evaluator": "provider_agreement", "params": {"doc_type": "provider_agreement", "roles": ["processor", "unknown"]},
+      "required_evidence": ["Provider role", "Entrustment agreement"],
+      "source_refs": [{"source": "pipl", "provision": "Art 21"}],
+      "severity": "medium",
+      "recommendation": "Keep an entrustment agreement covering the Art 21 terms for each provider acting on your instructions."
+    },
+    {
+      "rule_id": "CN-PIPL-PRV-01", "version": "0.1.0", "implemented": true,
+      "topic": "external_disclosure", "control": "recipient_separate_consent", "category": "legal_requirement",
+      "title": "Notice and separate consent when providing to another handler",
+      "requirement": "Before providing personal information to another handler, inform the individual of the recipient, purpose, method and types, and obtain separate consent.",
+      "evaluator": "separate_consent", "params": {"context": "provider_disclosure", "roles": ["independent"]},
+      "required_evidence": ["Provider role", "Separate consent record / flow"],
+      "source_refs": [{"source": "pipl", "provision": "Art 23"}],
+      "severity": "medium",
+      "recommendation": "If a provider processes for its own purposes, add notice and a separate consent step, or change the arrangement."
+    },
+    {
+      "rule_id": "CN-PIPL-RET-01", "version": "0.1.0", "implemented": true,
+      "topic": "retention_deletion", "control": "retention_control", "category": "legal_requirement",
+      "title": "Retention limited to the shortest period necessary",
+      "requirement": "Retention is the shortest period necessary for the purpose, unless laws or administrative regulations provide otherwise.",
+      "evaluator": "retention_defined", "params": {},
+      "required_evidence": ["Retention period or purge mechanism per store", "Provider-side retention terms"],
+      "source_refs": [{"source": "pipl", "provision": "Art 19"}],
+      "severity": "medium",
+      "recommendation": "Define and enforce retention per store; obtain provider retention terms."
+    },
+    {
+      "rule_id": "CN-PIPL-MIN-01", "version": "0.1.0", "implemented": true,
+      "topic": "retention_deletion", "control": "log_minimization", "category": "legal_requirement",
+      "title": "Minimum necessary scope (logs)",
+      "requirement": "Collection is limited to the minimum scope necessary for the purpose; no excessive collection.",
+      "evaluator": "log_minimization", "params": {},
+      "required_evidence": ["Log statements and redaction"],
+      "source_refs": [{"source": "pipl", "provision": "Art 6"}],
+      "severity": "low",
+      "recommendation": "Avoid logging raw prompts or personal-data fields."
+    },
+    {
+      "rule_id": "CN-PIPL-DEL-01", "version": "0.1.0", "implemented": true,
+      "topic": "retention_deletion", "control": "deletion_capability", "category": "legal_requirement",
+      "title": "Deletion when purpose achieved, consent withdrawn or on request",
+      "requirement": "Delete personal information proactively or on request in the Art 47 cases; where a legal retention period has not expired or deletion is technically infeasible, stop processing other than storage and security measures.",
+      "evaluator": "deletion_supported", "params": {"propagate_to_providers": false},
+      "required_evidence": ["Subject-scoped delete path for each store"],
+      "source_refs": [{"source": "pipl", "provision": "Art 47"}],
+      "severity": "medium",
+      "recommendation": "Implement subject-scoped deletion and a purge on purpose completion."
+    },
+    {
+      "rule_id": "CN-PIPL-XB-01", "version": "0.1.0", "implemented": true,
+      "topic": "cross_border", "control": "transfer_mechanism", "category": "legal_requirement",
+      "title": "Art 38 pathway for providing personal information outside China",
+      "requirement": "Providing personal information outside China requires one Art 38 condition: CAC security assessment, certification, a contract on the CAC standard contract, or another condition under laws/regulations/CAC rules. CIIOs and volume-threshold handlers face Art 40 localisation and assessment.",
+      "evaluator": "transfer_mechanism",
+      "params": {"doc_type": "transfer_mechanism", "collection_location_fact": "markets.china.processes_in_mainland_china", "mechanism": "PIPL Art 38 pathway (security assessment / certification / standard contract / other); Art 40 for CIIOs and threshold handlers", "pathway_fact": "facts.china.cross_border_pathway", "threshold_fact": "facts.china.ciio_or_volume_threshold"},
+      "required_evidence": ["Processing location of each destination", "Declared Art 38 pathway and supporting filing", "CIIO / volume status"],
+      "source_refs": [{"source": "pipl", "provision": "Art 38"}, {"source": "pipl", "provision": "Art 40"}],
+      "severity": "high",
+      "recommendation": "Determine the applicable pathway with counsel (thresholds and exemptions in CAC rules are not evaluated here) and record the filing or contract."
+    },
+    {
+      "rule_id": "CN-PIPL-XB-02", "version": "0.1.0", "implemented": true,
+      "topic": "cross_border", "control": "cross_border_separate_consent", "category": "legal_requirement",
+      "title": "Notice and separate consent for cross-border provision",
+      "requirement": "Before providing personal information abroad, inform the individual of the overseas recipient, purpose, method, types and how to exercise rights, and obtain separate consent.",
+      "evaluator": "separate_consent", "params": {"context": "cross_border"},
+      "required_evidence": ["Separate consent flow for cross-border provision"],
+      "source_refs": [{"source": "pipl", "provision": "Art 39"}],
+      "severity": "medium",
+      "recommendation": "Add a cross-border notice and separate consent step, or document why another legal ground applies."
+    },
+    {
+      "rule_id": "CN-PIPL-PIA-01", "version": "0.1.0", "implemented": true,
+      "topic": "cross_border", "control": "impact_assessment", "category": "legal_requirement",
+      "title": "Prior personal information protection impact assessment",
+      "requirement": "A prior impact assessment (and processing records) is required for, among others, entrusting processing, providing to other handlers, and providing personal information abroad.",
+      "evaluator": "document_required", "params": {"doc_type": "pia", "trigger": "external_or_cross_border"},
+      "required_evidence": ["PIA covering the model provider and cross-border provision"],
+      "source_refs": [{"source": "pipl", "provision": "Art 55"}],
+      "severity": "medium",
+      "recommendation": "Complete and retain a PIA covering entrusted processing and cross-border provision."
+    }
+  ],
+  "topic_notes": {}
+}

@@ -4,11 +4,9 @@
 
 **One product. Multiple privacy jurisdictions. Evidence you can review.**
 
-An early-stage privacy engineering project designed to compare the same software product across the **European Union, US/California, China, and Saudi Arabia**.
+A local privacy engineering tool that evaluates the same software product against a small, documented set of checks for the **European Union, US/California, China, and Saudi Arabia**, and shows where requirements are shared, where they differ, and where evidence is missing.
 
-The planned tool combines technical evidence, deployment context, and supporting documents to identify applicable requirements, shared controls, jurisdiction-specific differences, potential conflicts, and missing evidence.
-
-> **Project status: Planning / pre-implementation.** This repository currently contains project documentation and the roadmap. The scanner, CLI, agent skill, and integrations are planned. Installation and audit commands will be documented when a working implementation is available.
+> **Project status: early working version (0.1.0).** The CLI, the four initial jurisdiction packs, Python AI/RAG checks, data-flow mapping, Markdown/JSON reports, an agent skill, a Terraform/AWS subset, report-only CI support, one patch type and evidence-linked drafts work and are tested on synthetic fixtures. Coverage is deliberately narrow, and **no rule has been reviewed by a lawyer**. GDPR references are unverified in this version (see [Jurisdiction coverage](#jurisdiction-coverage)).
 
 ## Why this project?
 
@@ -19,99 +17,139 @@ Expanding a software or AI product into another market raises questions that sou
 - Which controls can support several jurisdictions, and where is additional work needed?
 - What can be verified technically, and what needs documents or human review?
 
-The goal is to give engineering, privacy, security, and product teams a common, traceable assessment rather than a broad claim of compliance.
+The tool gives engineering, privacy, security, and product teams a common, traceable assessment rather than a broad claim of compliance.
 
-## Initial jurisdiction targets
+## What works today
 
-All coverage below is **planned**. The first release targets a small, documented set of checks across all four packs.
+| Capability | What it does | Limits |
+|---|---|---|
+| Scope profile | JSON profile of markets, sector, roles, purposes, data categories, providers, stores, deployment, documents. Unknown facts stay `null` and become explicit questions. | The tool does not compute legal thresholds (e.g. CCPA "business" revenue). |
+| Evidence model | Every finding links to evidence with origin (`static_scan`, `configuration`, `document`, `declaration`), basis (`observed`, `inferred`, `declared`, `document`) and confidence. | `runtime_observation` is defined but unused. |
+| Python AI/RAG checks | AST analysis (code is never executed) of OpenAI, Anthropic, Gemini, Cohere, Mistral and Bedrock clients, prompts, logs, Chroma/LangChain-style vector stores, deletes, log rotation, `store=` | Intra-function, name-based inference; Python only. |
+| Data-flow map | Mermaid diagram and JSON inventory; observed vs inferred vs declared paths; unknown locations and unanalysed paths listed as gaps | Backups, subprocessors and support access only if declared. |
+| Four-pack comparison | Classifies each topic as shared requirement, jurisdiction-specific requirement, compatible difference, potential conflict or insufficient evidence | Potential conflicts come only from declared facts. |
+| Reports | Markdown and JSON; coverage per pack, no global score; masked evidence | — |
+| Terraform/AWS (P2) | Region (with reviewed AWS geography), S3 public access block / encryption / lifecycle, CloudWatch retention, RDS settings — always labelled *declared, not deployed state* | Small resource subset; no modules or plan files. |
+| CI (P2) | Baseline diff (product vs rule-pack changes), report-only default, configurable gate, suppressions with owner/reason/expiry, GitHub annotations | The example workflow has not been run on GitHub Actions. |
+| Patches (P2) | One transformation: rewrite a flagged `%`-style log call to log lengths instead of content; diff validated in a temporary copy | Target files are never modified by the tool. |
+| Drafts (P3) | Processing inventory, privacy-notice points, data-subject-request plan — tagged OBSERVED / DECLARED / CANDIDATE / OPEN | Drafts only; no endpoint code. |
+| Agent skills | [`privacy-audit`](skills/privacy-audit/SKILL.md) (four-jurisdiction comparison) and one per jurisdiction: [`eu-audit`](skills/eu-audit/SKILL.md), [`california-audit`](skills/california-audit/SKILL.md), [`china-audit`](skills/china-audit/SKILL.md), [`saudi-audit`](skills/saudi-audit/SKILL.md). All run the same CLI and require model-written explanation to be labelled. | Not exercised in a live agent session by tests. |
 
-| Pack | Initial target |
-| --- | --- |
-| European Union | Selected GDPR requirements and relevant ePrivacy checks |
-| US/California | Selected CCPA/CPRA requirements, with other state, federal, and sector modules added separately |
-| China | Selected PIPL requirements and applicable cross-border transfer rules |
-| Saudi Arabia | Selected PDPL requirements and implementing and transfer rules, with sector and cybersecurity modules scoped separately |
+## Setup
 
-California coverage will not represent complete US coverage. EU coverage will not represent every European jurisdiction. Applicability will depend on the stated facts, not just the selected country or hosting region.
-
-## Planned capabilities
-
-- **Applicability and scoping:** Capture markets, sector, processing roles, data types, purposes, and deployment context before evaluating requirements.
-- **Shared evidence model:** Record source locations, observations, assumptions, confidence, rule versions, and reviewed references.
-- **Multi-jurisdiction comparison:** Explain shared requirements, compatible differences, jurisdiction-specific work, potential conflicts, and evidence gaps.
-- **AI and LLM privacy checks:** Inspect supported model calls, prompts, RAG flows, logging, and visible retention or masking settings.
-- **Data-flow mapping:** Distinguish collection, storage, inference, logs, backups, and external access; label inferred flows explicitly.
-- **Developer workflow:** Introduce infrastructure checks, CI reporting, baselines, and reviewable remediation patches after the core assessment works.
-
-An external API call or personal-data match will not automatically be treated as a violation. Provider retention commitments and contractual safeguards may require evidence that is unavailable in source code.
-
-## Priorities
-
-| Priority | Focus | Status |
-| --- | --- | --- |
-| **P0 — Foundation** | Scope engine, evidence schema, versioned jurisdiction packs, audit data protection, synthetic fixtures | Planned |
-| **P1 — Initial product** | Four-pack comparison, AI checks, flow mapping, CLI, Markdown/JSON reports, agent integration | Planned |
-| **P2 — Integrations** | Broader cloud checks, CI/CD reporting and configurable gates, baselines, reviewed patches | Planned |
-| **P3 — Expansion** | Additional jurisdictions, processing inventories, policy drafts, data-subject-request assistance, optional interfaces | Planned |
-
-See [IDEAS.md](IDEAS.md) for feature priorities, dependencies, acceptance criteria, and release scope. These priorities describe build order, not the severity of legal requirements.
-
-## First release target
-
-Use a synthetic Python AI/RAG application with a documented external model integration. Compare a limited set of questions about data disclosure, retention/deletion, and cross-border processing across the four initial packs.
-
-The planned outputs are:
-
-- A scope and coverage summary.
-- A comparison matrix with evidence and references.
-- A data-flow map with uncertainty clearly identified.
-- Markdown and JSON findings with missing inputs and recommended actions.
-
-Finding outcomes will include `Check passed`, `Potential issue`, `Needs evidence`, `Not applicable`, and `Not evaluated`. A passed check applies only to its evaluated scope.
-
-The global tool is the main project. A separate Saudi-focused proof of concept may contribute reusable components and test cases to its Saudi pack.
-
-## Example use case
-
-> A company operates an AI assistant and wants to serve customers in the EU, California, China, and Saudi Arabia. It provides its application code, deployment configuration, processing context, and relevant documents. The tool is intended to explain which checks apply, what the evidence shows, what differs between markets, and what needs further review.
-
-This is the intended workflow, not an available audit command.
-
-## Development
-
-To obtain the project documentation and follow development:
+Requires Python 3.9+ and no third-party runtime dependencies. Tested on Windows 11 with Python 3.14 using a clean virtual environment.
 
 ```bash
 git clone https://github.com/PYTHON01100100/privacy-compliance-agent.git
 cd privacy-compliance-agent
+python -m venv .venv
+# Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
+pip install .
+privacy-agent --version
 ```
 
-Start with the **P0** items in [IDEAS.md](IDEAS.md). Runtime requirements, installation instructions, and tested CLI or agent commands will be added alongside implementation.
+## Usage
 
-Contributions should keep both README versions aligned, distinguish implemented features from planned ones, use synthetic fixtures, and cite official sources for legal-rule changes. Legal interpretations, provider commitments, and engineering recommendations should be labeled separately.
+Audit the synthetic sample (all four packs):
+
+```bash
+privacy-agent audit examples/rag_app --scope examples/rag_app/privacy-scope.json --out privacy-agent-out
+```
+
+This writes `privacy-agent-out/privacy-report.md` and `privacy-agent-out/privacy-report.json`.
+
+One jurisdiction at a time (for example, to hand to a reviewer of that law):
+
+```bash
+privacy-agent audit examples/rag_app --scope examples/rag_app/privacy-scope.json --packs eu --out privacy-agent-out/eu
+privacy-agent audit examples/rag_app --scope examples/rag_app/privacy-scope.json --out privacy-agent-out --split-reports
+```
+
+`--split-reports` adds `privacy-report.<pack>.md/.json` for each jurisdiction, built from the same scan and evidence as the combined report.
+
+Your own project:
+
+```bash
+privacy-agent scope init --out privacy-scope.json        # fill in only facts you know; leave unknowns null
+privacy-agent scope validate privacy-scope.json
+privacy-agent scope questions privacy-scope.json         # what is still unanswered
+privacy-agent audit path/to/project --scope privacy-scope.json --out privacy-agent-out --exclude "legacy/*"
+```
+
+Packs, CI, patches and drafts:
+
+```bash
+privacy-agent packs list
+privacy-agent packs validate
+privacy-agent packs docs --check     # per-jurisdiction review documents match pack.json
+privacy-agent baseline diff --baseline old/privacy-report.json --current privacy-agent-out/privacy-report.json
+privacy-agent ci path/to/project --scope privacy-scope.json --baseline old/privacy-report.json --gate examples/ci/privacy-gate.json --annotations github
+privacy-agent patch suggest --report privacy-agent-out/privacy-report.json --target path/to/project --finding F-xxxxxxxxxxxx --out fix.patch
+privacy-agent draft inventory --report privacy-agent-out/privacy-report.json --out inventory.md   # also: notice, dsr-plan
+```
+
+`ci` exits 0 in report-only mode. In `enforce` mode it exits 1 only when a `Potential issue` matches the gate's rules; `Needs evidence` never gates unless listed explicitly, and rules with unverified sources are excluded unless `allow_unverified_rules` is set.
+
+Run the tests:
+
+```bash
+python -m unittest discover -s tests
+```
+
+## Finding outcomes
+
+`Check passed`, `Potential issue`, `Needs evidence`, `Not applicable`, `Not evaluated`. Applicability (`applies`, `does_not_apply`, `unknown`) is tracked separately: unknown applicability gives `Needs evidence` (with the result that would hold if the pack applies), never `Not applicable`. Severity, confidence and need for human review are separate fields. A passed check applies only to its evaluated subject and evidence. Details: [docs/supported-inputs.md](docs/supported-inputs.md), [docs/report-schema.md](docs/report-schema.md).
+
+The first release compares three questions: (1) external disclosure to model providers, (2) retention and deletion, including logs, and (3) cross-border processing.
+
+## Jurisdiction coverage
+
+| Pack | Implemented (v0.1.0) | Source review | Not covered |
+|---|---|---|---|
+| European Union | 7 GDPR checks + 1 ePrivacy placeholder | **Unverified** — the official EUR-Lex text could not be retrieved; results carry this limitation and are excluded from CI gating by default | Member State law, ePrivacy, DPIA/DPO/records, AI Act, UK/Swiss law |
+| US/California | 5 CCPA checks | Provision text checked 2026-12-11 against the CPPA-hosted statute | CCPA regulations, opt-out/sensitive-data rules, all other US laws |
+| China | 8 PIPL checks | Provision text checked 2026-12-11 against the CAC-hosted text | CAC cross-border measures and thresholds (pathways are asked, not decided), DSL/CSL |
+| Saudi Arabia | 7 PDPL checks | Provision text checked 2026-12-11 against the SDAIA platform text; Transfer Regulation unverified | Implementing/Transfer Regulation details, NCA controls, SAMA/health/government modules |
+
+"Provision text checked" means the provision's location and gist were compared with an official text (machine-assisted); it is **not** a legal review. California coverage is not US coverage; EU coverage is not coverage of every European jurisdiction. Each jurisdiction lives in its own folder, `src/privacy_agent/jurisdictions/<pack>/`, with `pack.json` (rules, sources, review status) and a generated `README.md` listing provisions, required evidence, dates and a reviewer checklist: [EU](src/privacy_agent/jurisdictions/eu/README.md), [US/California](src/privacy_agent/jurisdictions/us_california/README.md), [China](src/privacy_agent/jurisdictions/china/README.md), [Saudi Arabia](src/privacy_agent/jurisdictions/saudi_arabia/README.md). A reviewer for one law only needs that folder. After editing a pack, run `privacy-agent packs validate` and `privacy-agent packs docs`; a test fails if the documents are stale. Index: [docs/rules.md](docs/rules.md).
+
+## Priorities
+
+| Priority | Focus | Status |
+|---|---|---|
+| **P0 — Foundation** | Scope engine, evidence schema, versioned jurisdiction packs, audit data protection, synthetic fixtures | Implemented, except verified GDPR sources (pending) |
+| **P1 — Initial product** | Four-pack comparison, AI checks, flow mapping, CLI, Markdown/JSON reports, agent integration | Implemented (initial scope) |
+| **P2 — Integrations** | Terraform/AWS checks, CI reporting and configurable gates, baselines, reviewed patches | Initial subset implemented |
+| **P3 — Expansion** | Additional jurisdictions, processing inventories, policy drafts, data-subject-request assistance, optional interfaces | Drafts implemented; new jurisdictions and interfaces planned |
+
+See [IDEAS.md](IDEAS.md) for acceptance criteria and per-item status.
+
+## Example use case
+
+> A company operates an AI assistant and wants to serve customers in the EU, California, China, and Saudi Arabia. It provides its application code, deployment configuration, processing context, and relevant documents. The tool explains which checks apply, what the evidence shows, what differs between markets, and what needs further review.
+
+`examples/rag_app` is a synthetic version of this case; its expected results are in [examples/rag_app/EXPECTED.md](examples/rag_app/EXPECTED.md).
 
 ## Original project & acknowledgments
 
 This project is inspired by **[AliCreating/PDPL](https://github.com/AliCreating/PDPL)**, the original Saudi-focused `pdpl-audit` project.
 
-Thank you to **[AliCreating](https://github.com/AliCreating)** and the **pdpl-audit contributors** for publishing their work. Its agent workflow, scanning scripts, reference organization, and evidence-based reporting provide a useful foundation to study and adapt as this project develops.
+Thank you to **[AliCreating](https://github.com/AliCreating)** and the **pdpl-audit contributors** for publishing their work. Its agent workflow, scanning scripts, reference organization, and evidence-based reporting were a useful foundation to study and adapt.
 
-The planned direction here is to extend those ideas into a shared evidence model and multi-jurisdiction comparison tool. This acknowledgment describes the project's inspiration and intended reuse; it does not claim that upstream code has already been integrated. This project is independently maintained, and no upstream endorsement is implied.
-
-When upstream material is incorporated, preserve its original copyright and license notices, record the source and revision, and document adaptations. Upstream legal summaries must be reviewed against official sources before inclusion in evaluated rule packs.
+Parts of the upstream personal-data and secret scanners and its service list were adapted (upstream version 0.1.0, 2026-12-08); the original MIT notice and a list of changes are in [ATTRIBUTION.md](ATTRIBUTION.md). Upstream legal summaries were not used as rule sources and are not described as verified. This project is independently maintained, and no upstream endorsement is implied.
 
 - **Original repository:** [AliCreating/PDPL](https://github.com/AliCreating/PDPL)
 - **Original license:** [MIT license — pdpl-audit contributors](https://github.com/AliCreating/PDPL/blob/main/LICENSE)
 
 ## Data handling & limitations
 
-The planned design includes local scanning, explicit configuration for external model analysis, masked report evidence, and limited temporary-data retention. These are implementation targets, not current guarantees.
+- Scanning runs locally and makes no network calls; there is no model-assisted analysis in this version.
+- Target code is parsed, never executed. Symlinks are not followed; credential files (`.env`, keys, `*.tfstate`) are listed but not opened; `ref/` and the output directory are excluded by default; file size and count are bounded.
+- Personal data and secrets are masked in reports, CLI output, CI summaries and errors. Masking is pattern-based and can miss unusual formats — review reports before sharing.
+- Details and limits: [docs/data-handling.md](docs/data-handling.md).
 
-The tool is intended for engineering assistance. It does not provide legal advice, a formal security audit, regulatory certification, or market-entry authorization. Findings may be incomplete or incorrect, and missing evidence must remain visible. Review decisions against current official requirements and involve qualified specialists where needed.
-
-Do not assume code or document analysis is safe for real personal data or secrets without first reviewing the implemented data-handling behavior and any configured model provider. This project is not affiliated with a regulator or endorsed by the providers it may analyze.
+The tool is for engineering assistance. It does not provide legal advice, a formal security audit, regulatory certification, or market-entry authorization. Findings may be incomplete or incorrect, and missing evidence remains visible. Review decisions against current official requirements and involve qualified specialists where needed. This project is not affiliated with a regulator or endorsed by the providers it may analyze.
 
 ## License
 
-[MIT](LICENSE). Reused upstream material must retain the copyright and permission notices required by its original license. Acknowledgment does not replace those notices.
-
+[MIT](LICENSE). Adapted upstream material retains its original MIT notice in [ATTRIBUTION.md](ATTRIBUTION.md).

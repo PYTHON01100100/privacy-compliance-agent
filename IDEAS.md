@@ -12,7 +12,7 @@ The tool will combine technical evidence, deployment context, and supporting doc
 
 The global comparison tool is the main project. A separate Saudi-focused proof of concept can contribute reusable scanners, test cases, and lessons to its Saudi jurisdiction pack.
 
-> **Roadmap status:** Everything below is planned unless explicitly marked as implemented. A jurisdiction being included in the roadmap does not mean comprehensive coverage or verified legal compliance.
+> **Roadmap status:** Statuses below reflect version 0.1.0 and are marked implemented only where the stated acceptance criteria were met on synthetic fixtures. A jurisdiction being included does not mean comprehensive coverage or verified legal compliance.
 
 ## Priority Guide
 
@@ -29,24 +29,24 @@ Priorities describe build order, not the importance of a legal requirement. Only
 
 | # | Idea | Priority | Status |
 | --- | --- | --- | --- |
-| 1 | Applicability & Scoping Engine | **P0** | Planned |
-| 2 | Evidence Model & Versioned Jurisdiction Packs | **P0** | Planned |
-| 3 | Audit Data Protection | **P0** | Planned |
-| 4 | Evaluation & Benchmark Fixtures | **P0** | Planned |
-| 5 | Multi-Jurisdiction Requirements & Conflict Matrix | **P1** | Planned |
-| 6 | AI & LLM Privacy Checks | **P1** | Planned |
-| 7 | Data Flow & Cross-Border Transfer Mapper | **P1** | Planned |
-| 8 | CLI, Reports & Agent Integration | **P1** | Planned |
-| 9 | Cloud Infrastructure Checks | **P2** | Planned |
-| 10 | CI/CD Privacy Gate & Change Tracking | **P2** | Planned |
-| 11 | Reviewable Remediation Patches | **P2** | Planned |
-| 12 | Processing Inventory, Policy Drafts & DSR Assistance | **P3** | Planned |
-| 13 | Additional Jurisdictions & Interfaces | **P3** | Planned |
+| 1 | Applicability & Scoping Engine | **P0** | Implemented |
+| 2 | Evidence Model & Versioned Jurisdiction Packs | **P0** | Partially implemented (GDPR sources unverified) |
+| 3 | Audit Data Protection | **P0** | Implemented |
+| 4 | Evaluation & Benchmark Fixtures | **P0** | Implemented (synthetic fixtures only) |
+| 5 | Multi-Jurisdiction Requirements & Conflict Matrix | **P1** | Implemented (initial scope) |
+| 6 | AI & LLM Privacy Checks | **P1** | Implemented (Python, initial scope) |
+| 7 | Data Flow & Cross-Border Transfer Mapper | **P1** | Implemented (initial scope) |
+| 8 | CLI, Reports & Agent Integration | **P1** | Implemented |
+| 9 | Cloud Infrastructure Checks | **P2** | Initial subset implemented (Terraform/AWS) |
+| 10 | CI/CD Privacy Gate & Change Tracking | **P2** | Implemented (CLI; example workflow not yet run on a CI service) |
+| 11 | Reviewable Remediation Patches | **P2** | Implemented (one patch type) |
+| 12 | Processing Inventory, Policy Drafts & DSR Assistance | **P3** | Implemented (drafts only) |
+| 13 | Additional Jurisdictions & Interfaces | **P3** | Planned (blocked: no reviewed sources yet) |
 
 ## 1. Applicability & Scoping Engine
 
 **Priority: P0 — Foundation**  
-**Status: Planned**
+**Status: Implemented** — JSON scope profile (`privacy-agent scope init|validate|questions`); three-valued applicability; unknown facts become questions and `Needs evidence`.
 
 Collect the context needed to decide which rules require evaluation before interpreting a code finding.
 
@@ -66,7 +66,7 @@ Collect the context needed to decide which rules require evaluation before inter
 ## 2. Evidence Model & Versioned Jurisdiction Packs
 
 **Priority: P0 — Foundation**  
-**Status: Planned**
+**Status: Partially implemented** — shared evidence/finding schema and four validated, versioned packs work. The criterion "cites reviewed sources" is met for the California, China and Saudi packs (provision text checked against official texts on 2026-12-11; not a legal review) but **not for the EU pack**: the official GDPR text could not be retrieved, so EU rules are marked `unverified`, carry that limitation in reports and are excluded from CI gating by default. The Saudi transfer rule also cites the unreviewed Transfer Regulation.
 
 Separate discovered technical facts from jurisdiction-specific interpretations. Reuse the same evidence across all selected packs.
 
@@ -100,7 +100,7 @@ California coverage must not be presented as complete US coverage. Likewise, EU 
 ## 3. Audit Data Protection
 
 **Priority: P0 — Foundation**  
-**Status: Planned**
+**Status: Implemented** — local-only, no execution, bounded and symlink-safe walking, credential files not opened, masking in reports/CLI/errors; tested. No external model analysis exists yet. Limits: `docs/data-handling.md`.
 
 Define how the tool handles the code, documents, and data it inspects.
 
@@ -116,7 +116,7 @@ Define how the tool handles the code, documents, and data it inspects.
 ## 4. Evaluation & Benchmark Fixtures
 
 **Priority: P0 — Foundation**  
-**Status: Planned**
+**Status: Implemented (synthetic fixtures only)** — every implemented rule has positive, negative and insufficient-evidence cases (`tests/test_rule_matrix.py`). No precision/recall is claimed; see `docs/evaluation.md`.
 
 Build synthetic fixtures alongside each scanner and rule. Include known issues, safe patterns, incomplete context, and non-applicable cases.
 
@@ -127,7 +127,7 @@ Measure precision, recall where ground truth is available, false positives, appl
 ## 5. Multi-Jurisdiction Requirements & Conflict Matrix
 
 **Priority: P1 — Initial Product**  
-**Status: Planned**  
+**Status: Implemented (initial scope)** — `examples/rag_app` produces a four-pack comparison with the five classifications; potential conflicts are raised only from declared retention obligations.  
 **Depends on: 1, 2, 3, 4**
 
 Compare one product and its evidence across the four initial jurisdiction packs.
@@ -155,7 +155,7 @@ Differences in opt-in and opt-out models must not automatically be labeled legal
 ## 6. AI & LLM Privacy Checks
 
 **Priority: P1 — Initial Product**  
-**Status: Planned**  
+**Status: Implemented (Python, initial scope)** — see `docs/supported-inputs.md` for supported SDKs and patterns.  
 **Depends on: 1, 2, 3, 4**
 
 Start with Python applications using external model APIs, then expand provider and language coverage.
@@ -175,7 +175,7 @@ An external API call or a personal-data match alone is not proof of a violation.
 ## 7. Data Flow & Cross-Border Transfer Mapper
 
 **Priority: P1 — Initial Product**  
-**Status: Planned**  
+**Status: Implemented (initial scope)** — Mermaid + JSON flow inventory with observed/inferred/declared paths and explicit gaps. China pathways and thresholds are asked, not evaluated.  
 **Depends on: 1, 2, 6**
 
 Create a common data-flow model from source code, configuration, infrastructure files, documents, and user declarations.
@@ -191,7 +191,7 @@ Map transfer-related questions and missing safeguards against the selected juris
 ## 8. CLI, Reports & Agent Integration
 
 **Priority: P1 — Initial Product**  
-**Status: Planned**  
+**Status: Implemented** — `privacy-agent audit` writes Markdown and JSON; `skills/privacy-audit/SKILL.md` calls the same CLI (not yet exercised in a live agent session).  
 **Depends on: 5, 6, 7**
 
 Expose a shared scanner and reporting core through a CLI and an agent skill. Keep deterministic collection and rule evaluation reusable outside an agent session.
@@ -210,7 +210,7 @@ Expose a shared scanner and reporting core through a CLI and an agent skill. Kee
 ## 9. Cloud Infrastructure Checks
 
 **Priority: P2 — Integrations & Workflow**  
-**Status: Planned**  
+**Status: Initial subset implemented** — Terraform/AWS: provider region (geography checked against AWS documentation), S3 public access block/encryption/lifecycle, CloudWatch retention, RDS flags; always labelled declared, not deployed. Kubernetes, CloudFormation, Helm, OCI, Azure and GCP remain planned.  
 **Depends on: 2, 7, 8**
 
 Start with Terraform for AWS, then expand to Kubernetes, CloudFormation, Helm, OCI, Azure, and GCP.
@@ -224,7 +224,7 @@ Validate provider region mappings. For example, AWS `me-central-1` is the UAE re
 ## 10. CI/CD Privacy Gate & Change Tracking
 
 **Priority: P2 — Integrations & Workflow**  
-**Status: Planned**  
+**Status: Implemented (CLI)** — `privacy-agent ci` / `baseline diff`: report-only default, configurable gate, suppressions with owner/reason/expiry, masked GitHub annotations; a simulated pull request is tested. `examples/ci/github-actions-privacy.yml` has not been run on GitHub Actions.  
 **Depends on: 4, 8**
 
 Run checks on pull requests, compare against a baseline, and report new or changed findings. Also distinguish product changes from rule-pack updates.
@@ -238,7 +238,7 @@ Support documented suppressions with an owner, reason, and expiry. Reports and C
 ## 11. Reviewable Remediation Patches
 
 **Priority: P2 — Integrations & Workflow**  
-**Status: Planned**  
+**Status: Implemented (one patch type)** — log-call redaction for log-minimisation findings; diff validated by re-parse and re-scan in a temporary copy, and checked with `git apply`. The project's own functional tests are not run by the tool.  
 **Depends on: 4, 8**
 
 Generate proposed patches tied to specific findings. Begin with narrow, testable changes such as log masking or explicitly configured retention settings.
@@ -250,7 +250,7 @@ Show the diff, expected effect, assumptions, and relevant checks before applicat
 ## 12. Processing Inventory, Policy Drafts & DSR Assistance
 
 **Priority: P3 — Expansion**  
-**Status: Planned**  
+**Status: Implemented (drafts only)** — `privacy-agent draft inventory|notice|dsr-plan`, tagged OBSERVED / DECLARED / CANDIDATE / OPEN and linked to evidence IDs. No export/deletion endpoint code is generated.  
 **Depends on: 1, 2, 7, 8**
 
 Use discovered providers and data flows to draft a processing inventory and suggest documentation updates.
@@ -264,7 +264,7 @@ Draft privacy notice updates and data-subject-request implementation plans. Gene
 ## 13. Additional Jurisdictions & Interfaces
 
 **Priority: P3 — Expansion**  
-**Status: Planned**  
+**Status: Planned** — blocked on reviewed official sources for UK and Australia, and on completing EU source verification. No dashboard or API: no validated workflow requires one yet.  
 **Depends on: validated initial release**
 
 - Add UK and Australian jurisdiction packs using reviewed official sources.
@@ -277,7 +277,7 @@ Every new pack should follow the same evidence schema, source-review process, an
 
 ## Suggested Project Structure
 
-The following structure is proposed, not a description of existing implementation:
+The originally proposed structure is kept below for reference. The implementation uses a flatter layout: `src/privacy_agent/` (modules `scope`, `models`, `collect`, `scanners/`, `evaluators`, `comparison`, `report`, `cli`, `ci`, `patches`, `drafts`), one folder per jurisdiction in `src/privacy_agent/jurisdictions/<pack>/` (`pack.json` + generated review `README.md`), skills `skills/privacy-audit/` (comparison) and `skills/{eu,california,china,saudi}-audit/` (single jurisdiction), `examples/`, `tests/`, `docs/`.
 
 ```text
 src/privacy_agent/

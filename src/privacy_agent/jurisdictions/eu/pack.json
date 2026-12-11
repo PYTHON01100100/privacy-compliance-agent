@@ -1,0 +1,133 @@
+{
+  "schema_version": "1",
+  "pack_id": "eu",
+  "name": "European Union (selected GDPR checks)",
+  "pack_version": "0.1.0",
+  "coverage_statement": "A small set of GDPR checks for external model processing, retention/deletion and transfers outside the EEA. Does not represent EU Member State law, other European jurisdictions (e.g. UK, Switzerland), sector rules or the AI Act.",
+  "not_covered": [
+    "Lawful basis and consent analysis",
+    "ePrivacy (cookies / terminal equipment) - placeholder only",
+    "Member State law and sector rules",
+    "DPIA, DPO, records of processing, breach notification",
+    "EU AI Act (separate AI governance module, not implemented)",
+    "UK GDPR and Swiss FADP (not EU law)"
+  ],
+  "sources": [
+    {
+      "id": "gdpr",
+      "title": "Regulation (EU) 2016/679 (General Data Protection Regulation)",
+      "url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
+      "language": "en",
+      "review_status": "unverified",
+      "reviewed_on": null,
+      "effective_date": null,
+      "review_note": "Automated retrieval of the EUR-Lex text on 2026-12-11 returned no content (HTTP 202 with an empty body for two official URLs). Provision references in this pack come from the implementer's knowledge and are UNVERIFIED. No definitive conclusion is drawn from them."
+    }
+  ],
+  "home_countries_group": ["EU", "EEA_NON_EU"],
+  "home_assumption": "EEA countries are treated as inside the transfer perimeter (assumption based on the EEA Agreement; unverified).",
+  "applicability": {
+    "condition": {"any": [
+      {"fact": "markets.eu.established_in_eu", "equals": true},
+      {"fact": "markets.eu.offers_to_or_monitors_individuals_in_eu", "equals": true}
+    ]},
+    "rationale": "Territorial scope (GDPR Art 3, unverified): an establishment in the EU, or offering goods/services to, or monitoring the behaviour of, individuals in the EU.",
+    "source_refs": [{"source": "gdpr", "provision": "Art 3"}]
+  },
+  "questions": {
+    "markets.eu.established_in_eu": "Does the organisation have an establishment in the EU whose activities involve this processing?",
+    "markets.eu.offers_to_or_monitors_individuals_in_eu": "Does the product offer goods or services to, or monitor the behaviour of, individuals in the EU?"
+  },
+  "rules": [
+    {
+      "rule_id": "EU-GDPR-PROC-01", "version": "0.1.0", "implemented": true,
+      "topic": "external_disclosure", "control": "provider_agreement", "category": "legal_requirement",
+      "title": "Processor contract for external model provider",
+      "requirement": "Processing by a processor on behalf of a controller is governed by a contract or other legal act (unverified reference).",
+      "evaluator": "provider_agreement", "params": {"doc_type": "provider_agreement"},
+      "required_evidence": ["Provider role (processor or independent controller)", "Signed data processing agreement / terms covering the provider"],
+      "source_refs": [{"source": "gdpr", "provision": "Art 28(3)"}],
+      "severity": "medium",
+      "recommendation": "Record the provider's role and keep the applicable data processing terms in the evidence register."
+    },
+    {
+      "rule_id": "EU-GDPR-RET-01", "version": "0.1.0", "implemented": true,
+      "topic": "retention_deletion", "control": "retention_control", "category": "legal_requirement",
+      "title": "Storage limitation for stores holding personal data",
+      "requirement": "Personal data kept in identifiable form no longer than necessary for the purposes (unverified reference).",
+      "evaluator": "retention_defined", "params": {},
+      "required_evidence": ["Retention period or purge mechanism per store", "Provider-side retention terms"],
+      "source_refs": [{"source": "gdpr", "provision": "Art 5(1)(e)"}],
+      "severity": "medium",
+      "recommendation": "Define a retention period per store and implement a purge job or TTL; obtain provider retention terms."
+    },
+    {
+      "rule_id": "EU-GDPR-NOT-01", "version": "0.1.0", "implemented": true,
+      "topic": "retention_deletion", "control": "retention_notice", "category": "legal_requirement",
+      "title": "Notice states storage period or criteria",
+      "requirement": "Information provided at collection includes the storage period or the criteria used to determine it (unverified reference).",
+      "evaluator": "notice_discloses", "params": {"attribute": "discloses_retention"},
+      "required_evidence": ["Privacy notice"],
+      "source_refs": [{"source": "gdpr", "provision": "Art 13(2)(a)"}],
+      "severity": "low",
+      "recommendation": "State retention periods (or criteria) for prompts, logs and indexed documents in the privacy notice."
+    },
+    {
+      "rule_id": "EU-GDPR-MIN-01", "version": "0.1.0", "implemented": true,
+      "topic": "retention_deletion", "control": "log_minimization", "category": "legal_requirement",
+      "title": "Data minimisation in application logs",
+      "requirement": "Personal data adequate, relevant and limited to what is necessary (unverified reference).",
+      "evaluator": "log_minimization", "params": {},
+      "required_evidence": ["Log statements and redaction"],
+      "source_refs": [{"source": "gdpr", "provision": "Art 5(1)(c)"}],
+      "severity": "medium",
+      "recommendation": "Do not log raw prompts or personal-data fields; log identifiers, lengths or redacted values."
+    },
+    {
+      "rule_id": "EU-GDPR-DEL-01", "version": "0.1.0", "implemented": true,
+      "topic": "retention_deletion", "control": "deletion_capability", "category": "legal_requirement",
+      "title": "Erasure capability for stored personal data",
+      "requirement": "Data subjects can obtain erasure where a ground applies (unverified reference).",
+      "evaluator": "deletion_supported", "params": {"propagate_to_providers": false},
+      "required_evidence": ["Subject-scoped delete path for each store", "Backup handling"],
+      "source_refs": [{"source": "gdpr", "provision": "Art 17(1)"}],
+      "severity": "medium",
+      "recommendation": "Implement subject-scoped deletion for each store and document backup behaviour."
+    },
+    {
+      "rule_id": "EU-GDPR-XB-01", "version": "0.1.0", "implemented": true,
+      "topic": "cross_border", "control": "transfer_mechanism", "category": "legal_requirement",
+      "title": "Transfer mechanism for destinations outside the EEA",
+      "requirement": "Transfers to a third country rely on an adequacy decision, appropriate safeguards, or a specific derogation (unverified reference).",
+      "evaluator": "transfer_mechanism",
+      "params": {"doc_type": "transfer_mechanism", "collection_location_fact": "markets.eu.established_in_eu", "mechanism": "Adequacy decision (Art 45), appropriate safeguards such as standard contractual clauses (Art 46), or a derogation (Art 49)"},
+      "required_evidence": ["Processing location of each destination", "Documented transfer mechanism"],
+      "source_refs": [{"source": "gdpr", "provision": "Arts 44-46, 49"}],
+      "severity": "high",
+      "recommendation": "Confirm processing locations; record the transfer mechanism relied on for each non-EEA destination."
+    },
+    {
+      "rule_id": "EU-GDPR-NOT-02", "version": "0.1.0", "implemented": true,
+      "topic": "cross_border", "control": "transfer_notice", "category": "legal_requirement",
+      "title": "Notice of intended third-country transfer",
+      "requirement": "Information provided at collection includes any intended transfer to a third country and the safeguards relied on (unverified reference).",
+      "evaluator": "notice_discloses", "params": {"attribute": "discloses_cross_border_transfer", "only_if_transfer": true},
+      "required_evidence": ["Privacy notice"],
+      "source_refs": [{"source": "gdpr", "provision": "Art 13(1)(f)"}],
+      "severity": "low",
+      "recommendation": "Disclose third-country transfers and safeguards in the privacy notice."
+    },
+    {
+      "rule_id": "EU-EPR-01", "version": "0.0.0", "implemented": false,
+      "topic": "other", "control": "terminal_equipment_consent", "category": "legal_requirement",
+      "title": "ePrivacy terminal-equipment consent (placeholder)",
+      "requirement": "Planned: cookie / terminal equipment access checks. No evaluator exists.",
+      "evaluator": null, "params": {},
+      "required_evidence": [],
+      "source_refs": [],
+      "severity": "info",
+      "recommendation": "Not evaluated by this version."
+    }
+  ],
+  "topic_notes": {}
+}

@@ -1,0 +1,101 @@
+{
+  "schema_version": "1",
+  "pack_id": "us_california",
+  "name": "US/California (selected CCPA/CPRA checks)",
+  "pack_version": "0.1.0",
+  "coverage_statement": "Selected California Consumer Privacy Act provisions only. This is NOT US coverage: other states, federal law (e.g. COPPA, HIPAA, GLBA) and sector rules are not included. CCPA regulations (Cal. Code Regs. tit. 11) were not reviewed.",
+  "not_covered": [
+    "CCPA regulations (11 CCR 7000 et seq.)",
+    "Opt-out of sale/sharing, sensitive personal information limits, automated decision-making rules",
+    "Other US states, federal and sector laws",
+    "Contractual terms beyond presence of an agreement"
+  ],
+  "sources": [
+    {
+      "id": "ccpa",
+      "title": "California Consumer Privacy Act of 2018, Cal. Civ. Code 1798.100 et seq. (CPPA-posted text marked 'effective 7/15/2024 - AB 3286 update')",
+      "url": "https://cppa.ca.gov/regulations/pdf/cppa_act.pdf",
+      "language": "en",
+      "review_status": "provision_text_checked",
+      "reviewed_on": "2026-12-11",
+      "effective_date": null,
+      "review_note": "1798.100(a)(3), (c), (d); 1798.105(a), (c)(1), (d); 1798.140(d), (ae), (ag), (ah) were checked against the CPPA-hosted statute text (machine-assisted, not a legal review). leginfo.legislature.ca.gov returned HTTP 403. Later amendments after the posted version were not checked."
+    }
+  ],
+  "home_countries_group": [],
+  "applicability": {
+    "condition": {"all": [
+      {"fact": "markets.us_california.does_business_in_california", "equals": true},
+      {"fact": "markets.us_california.meets_ccpa_business_definition", "equals": true}
+    ]},
+    "rationale": "The duties evaluated apply to a 'business' (1798.140(d)): a for-profit entity that determines purposes and means, does business in California, and meets a threshold - annual gross revenues above $25,000,000 as adjusted; buys, sells or shares personal information of 100,000 or more consumers or households; or derives 50% or more of annual revenue from selling or sharing personal information. The tool does not compute these thresholds; the user must declare the result.",
+    "source_refs": [{"source": "ccpa", "provision": "1798.140(d)"}]
+  },
+  "questions": {
+    "markets.us_california.does_business_in_california": "Does the organisation do business in California and collect personal information of California residents?",
+    "markets.us_california.meets_ccpa_business_definition": "Does the organisation meet the CCPA 'business' definition (1798.140(d)), including at least one revenue/volume threshold?"
+  },
+  "rules": [
+    {
+      "rule_id": "CA-CCPA-SP-01", "version": "0.1.0", "implemented": true,
+      "topic": "external_disclosure", "control": "provider_agreement", "category": "legal_requirement",
+      "title": "Agreement with service provider / contractor / third party",
+      "requirement": "A business that discloses personal information to a service provider or contractor for a business purpose, or sells/shares it with a third party, enters into an agreement with the content listed in 1798.100(d)(1)-(5).",
+      "evaluator": "provider_agreement", "params": {"doc_type": "provider_agreement"},
+      "required_evidence": ["Provider role (service provider, contractor or third party)", "Agreement meeting 1798.100(d)"],
+      "source_refs": [{"source": "ccpa", "provision": "1798.100(d)"}, {"source": "ccpa", "provision": "1798.140(ag) 'service provider'"}],
+      "severity": "medium",
+      "recommendation": "Keep the provider agreement and check it contains the 1798.100(d) terms (limited purposes, same level of protection, oversight rights, notice duty, remediation rights)."
+    },
+    {
+      "rule_id": "CA-CCPA-RET-01", "version": "0.1.0", "implemented": true,
+      "topic": "retention_deletion", "control": "retention_control", "category": "legal_requirement",
+      "title": "Retention not longer than reasonably necessary",
+      "requirement": "A business shall not retain personal information for each disclosed purpose longer than is reasonably necessary for that purpose.",
+      "evaluator": "retention_defined", "params": {},
+      "required_evidence": ["Retention period or purge mechanism per store", "Provider-side retention terms"],
+      "source_refs": [{"source": "ccpa", "provision": "1798.100(a)(3)"}, {"source": "ccpa", "provision": "1798.100(c)"}],
+      "severity": "medium",
+      "recommendation": "Define retention per category and store; implement purge jobs; obtain provider retention terms."
+    },
+    {
+      "rule_id": "CA-CCPA-NOT-01", "version": "0.1.0", "implemented": true,
+      "topic": "retention_deletion", "control": "retention_notice", "category": "legal_requirement",
+      "title": "Notice at collection states retention length or criteria",
+      "requirement": "At or before collection, inform consumers of the length of time each category will be retained, or the criteria used to determine it.",
+      "evaluator": "notice_discloses", "params": {"attribute": "discloses_retention"},
+      "required_evidence": ["Notice at collection / privacy policy"],
+      "source_refs": [{"source": "ccpa", "provision": "1798.100(a)(3)"}],
+      "severity": "low",
+      "recommendation": "Add retention periods per category of personal information to the notice at collection."
+    },
+    {
+      "rule_id": "CA-CCPA-MIN-01", "version": "0.1.0", "implemented": true,
+      "topic": "retention_deletion", "control": "log_minimization", "category": "legal_requirement",
+      "title": "Collection, use and retention reasonably necessary and proportionate (logs)",
+      "requirement": "Collection, use, retention and sharing are reasonably necessary and proportionate to the purposes.",
+      "evaluator": "log_minimization", "params": {},
+      "required_evidence": ["Log statements and redaction"],
+      "source_refs": [{"source": "ccpa", "provision": "1798.100(c)"}],
+      "severity": "low",
+      "recommendation": "Avoid writing raw prompts or personal-data fields to logs."
+    },
+    {
+      "rule_id": "CA-CCPA-DEL-01", "version": "0.1.0", "implemented": true,
+      "topic": "retention_deletion", "control": "deletion_capability", "category": "legal_requirement",
+      "title": "Deletion on verifiable request, including notifying service providers",
+      "requirement": "On a verifiable consumer request, delete the consumer's personal information from records and notify service providers/contractors (and third parties sold/shared to) to delete, subject to the exceptions in 1798.105(d).",
+      "evaluator": "deletion_supported", "params": {"propagate_to_providers": true},
+      "required_evidence": ["Subject-scoped delete path for each store", "Provider deletion notification process"],
+      "source_refs": [{"source": "ccpa", "provision": "1798.105(a)"}, {"source": "ccpa", "provision": "1798.105(c)(1)"}],
+      "severity": "medium",
+      "recommendation": "Implement subject-scoped deletion and a documented process to notify model/vector providers."
+    }
+  ],
+  "topic_notes": {
+    "cross_border": {
+      "status": "no_rule_implemented",
+      "note": "No cross-border transfer rule is implemented in this pack. The CCPA sections reviewed (1798.100, 1798.105, 1798.140) contain no transfer-mechanism requirement; that observation is limited to those sections and does not describe other California or US law."
+    }
+  }
+}

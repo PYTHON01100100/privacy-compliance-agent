@@ -1,0 +1,29 @@
+{
+  "schema_version": "1",
+  "product": {"name": "Synthetic safe-pattern app", "description": "SYNTHETIC test fixture"},
+  "sector": "general",
+  "customer_types": ["consumer"],
+  "markets": {
+    "eu": {"established_in_eu": true, "offers_to_or_monitors_individuals_in_eu": true},
+    "us_california": {"does_business_in_california": false, "meets_ccpa_business_definition": false},
+    "china": {"processes_in_mainland_china": false, "offers_to_or_analyses_individuals_in_china": false},
+    "saudi_arabia": {"processes_in_kingdom": false, "processes_residents_data": true}
+  },
+  "facts": {"china": {"cross_border_pathway": null, "ciio_or_volume_threshold": null}},
+  "processing_activities": [
+    {"id": "notes", "description": "Notes assistant", "role": "controller", "purposes": ["note search"],
+     "data_categories": ["name", "note content"], "data_subjects": ["users"]}
+  ],
+  "providers": [
+    {"name": "Anthropic", "role": "processor", "processing_countries": ["US"], "receives_data_categories": null}
+  ],
+  "data_stores": [],
+  "deployment": {"hosting_countries": ["SA"], "remote_access_from_countries": []},
+  "documents": [
+    {"id": "dpa", "type": "provider_agreement", "status": "present", "applies_to_providers": ["Anthropic"], "jurisdictions": ["*"]},
+    {"id": "notice", "type": "privacy_notice", "status": "present", "jurisdictions": ["*"],
+     "attributes": {"discloses_retention": true, "discloses_cross_border_transfer": true}},
+    {"id": "provider-retention", "type": "provider_retention_terms", "status": "present", "applies_to_providers": ["Anthropic"]}
+  ],
+  "legal_retention_obligations": []
+}

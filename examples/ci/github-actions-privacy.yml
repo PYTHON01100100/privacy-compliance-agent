@@ -1,0 +1,26 @@
+# Example workflow (report-only). NOT executed on GitHub Actions by this project yet:
+# adapt the install step to where you keep privacy-compliance-agent before use.
+name: privacy-check
+on: [pull_request]
+permissions:
+  contents: read
+jobs:
+  privacy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # Replace with the location of the tool (e.g. a vendored copy at ./tools/privacy-compliance-agent).
+      - run: pip install ./tools/privacy-compliance-agent
+      # Baseline: a privacy-report.json produced on the target branch and stored as an artifact or file.
+      - run: >
+          privacy-agent ci . --scope privacy-scope.json --out privacy-agent-out
+          --gate privacy-gate.json --annotations github
+          ${{ hashFiles('privacy-baseline.json') != '' && '--baseline privacy-baseline.json' || '' }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: privacy-report
+          path: privacy-agent-out/

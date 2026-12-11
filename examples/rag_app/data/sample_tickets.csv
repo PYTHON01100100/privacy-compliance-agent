@@ -1,0 +1,4 @@
+ticket_id,customer_email,national_id,phone,ticket_text
+T-1,layla.synthetic@example-corp.invalid,1084729357,0551234987,My order arrived damaged
+T-2,omar.synthetic@example-corp.invalid,2049182633,0559876123,Please update my address
+T-3,test.user@example-corp.invalid,1010101010,0500000000,Test ticket

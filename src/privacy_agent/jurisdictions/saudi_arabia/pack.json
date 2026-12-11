@@ -1,0 +1,131 @@
+{
+  "schema_version": "1",
+  "pack_id": "saudi_arabia",
+  "name": "Saudi Arabia (selected PDPL checks)",
+  "pack_version": "0.1.0",
+  "coverage_statement": "Selected Personal Data Protection Law articles. The Implementing Regulations and the Regulation on Personal Data Transfer outside the Kingdom were not reviewed, so transfer safeguards, exemptions and deadlines are not evaluated in detail. NCA cybersecurity controls and sector modules (SAMA, health, government/NDMO) are separate and not implemented.",
+  "not_covered": [
+    "Implementing Regulations (consent, DPO, registration, breach timelines)",
+    "Transfer Regulation details (SCCs, BCRs, risk assessment)",
+    "NCA ECC/CCC/DCC cybersecurity controls",
+    "Sector modules: SAMA, health (MOH), government (NDMO)",
+    "Records of processing (Art 31) - not evaluated in this release"
+  ],
+  "sources": [
+    {
+      "id": "pdpl",
+      "title": "Personal Data Protection Law (Royal Decree No. M/19 dated 9/2/1443H) and its amendments - Arabic text",
+      "url": "https://dgp.sdaia.gov.sa/wps/portal/pdp/knowledgecenter/details/PDPL",
+      "language": "ar",
+      "review_status": "provision_text_checked",
+      "reviewed_on": "2026-12-11",
+      "effective_date": null,
+      "review_note": "Arts 2, 4, 8, 11, 12, 13, 18, 29 and 31 checked against the Arabic HTML text on SDAIA's National Data Governance Platform with machine-assisted translation; not a legal review. The official PDF is a scanned image and was not compared. The page shows no amendment dates; Art 43 sets application 720 days after Gazette publication (calendar date not stated on the page)."
+    },
+    {
+      "id": "sa-transfer-reg",
+      "title": "Regulation on Personal Data Transfer outside the Kingdom (SDAIA)",
+      "url": "https://dgp.sdaia.gov.sa/wps/portal/pdp/knowledgecenter/details/RegulationonPersonalDataTransferOutsidetheKingdom",
+      "language": "ar",
+      "review_status": "unverified",
+      "reviewed_on": null,
+      "effective_date": null,
+      "review_note": "Located on the official platform on 2026-12-11; its content was not reviewed by this project."
+    }
+  ],
+  "home_countries_group": ["SA"],
+  "home_assumption": "Only Saudi Arabia (SA) is inside the perimeter. AWS me-central-1 is in the UAE and me-south-1 in Bahrain; neither is in the Kingdom.",
+  "applicability": {
+    "condition": {"any": [
+      {"fact": "markets.saudi_arabia.processes_in_kingdom", "equals": true},
+      {"fact": "markets.saudi_arabia.processes_residents_data", "equals": true}
+    ]},
+    "rationale": "PDPL Art 2: any processing of personal data in the Kingdom, including processing by entities outside the Kingdom of personal data of individuals residing in the Kingdom (purely personal/family use excluded).",
+    "source_refs": [{"source": "pdpl", "provision": "Art 2"}]
+  },
+  "questions": {
+    "markets.saudi_arabia.processes_in_kingdom": "Is any of this processing carried out in Saudi Arabia?",
+    "markets.saudi_arabia.processes_residents_data": "Does the product process personal data of individuals residing in Saudi Arabia?"
+  },
+  "rules": [
+    {
+      "rule_id": "SA-PDPL-PROC-01", "version": "0.1.0", "implemented": true,
+      "topic": "external_disclosure", "control": "provider_agreement", "category": "legal_requirement",
+      "title": "Processor selection with adequate safeguards",
+      "requirement": "When choosing a processor, the controller selects one providing adequate safeguards, verifies its compliance, and remains responsible.",
+      "evaluator": "provider_agreement", "params": {"doc_type": "provider_agreement"},
+      "required_evidence": ["Provider role", "Agreement / due-diligence record for the provider"],
+      "source_refs": [{"source": "pdpl", "provision": "Art 8"}],
+      "severity": "medium",
+      "recommendation": "Keep the provider agreement and a record of the safeguards verified."
+    },
+    {
+      "rule_id": "SA-PDPL-RET-01", "version": "0.1.0", "implemented": true,
+      "topic": "retention_deletion", "control": "retention_control", "category": "legal_requirement",
+      "title": "Destruction when the purpose ends",
+      "requirement": "Destroy personal data without delay when the purpose ends (unless identifiers are removed), subject to statutory retention periods and pending litigation (Art 18(2)); stop collecting and destroy data no longer needed (Art 11).",
+      "evaluator": "retention_defined", "params": {},
+      "required_evidence": ["Retention period or purge mechanism per store", "Provider-side retention terms"],
+      "source_refs": [{"source": "pdpl", "provision": "Art 18"}, {"source": "pdpl", "provision": "Art 11"}],
+      "severity": "medium",
+      "recommendation": "Define purpose-based retention per store and implement destruction jobs."
+    },
+    {
+      "rule_id": "SA-PDPL-NOT-01", "version": "0.1.0", "implemented": true,
+      "topic": "retention_deletion", "control": "retention_notice", "category": "legal_requirement",
+      "title": "Privacy policy covers storage and destruction",
+      "requirement": "A privacy policy available at collection covers purpose, data collected, means of collection, storage, processing, destruction and data subject rights.",
+      "evaluator": "notice_discloses", "params": {"attribute": "discloses_retention"},
+      "required_evidence": ["Privacy policy"],
+      "source_refs": [{"source": "pdpl", "provision": "Art 12"}],
+      "severity": "low",
+      "recommendation": "Describe storage and destruction of prompts, logs and indexed documents in the privacy policy."
+    },
+    {
+      "rule_id": "SA-PDPL-MIN-01", "version": "0.1.0", "implemented": true,
+      "topic": "retention_deletion", "control": "log_minimization", "category": "legal_requirement",
+      "title": "Minimum necessary content (logs)",
+      "requirement": "Personal data collected is limited to the minimum necessary for the purpose.",
+      "evaluator": "log_minimization", "params": {},
+      "required_evidence": ["Log statements and redaction"],
+      "source_refs": [{"source": "pdpl", "provision": "Art 11"}],
+      "severity": "low",
+      "recommendation": "Avoid logging raw prompts or personal-data fields."
+    },
+    {
+      "rule_id": "SA-PDPL-DEL-01", "version": "0.1.0", "implemented": true,
+      "topic": "retention_deletion", "control": "deletion_capability", "category": "legal_requirement",
+      "title": "Destruction on request of data no longer needed",
+      "requirement": "Data subjects may request destruction of their personal data that is no longer needed, subject to Art 18.",
+      "evaluator": "deletion_supported", "params": {"propagate_to_providers": false},
+      "required_evidence": ["Subject-scoped delete path for each store"],
+      "source_refs": [{"source": "pdpl", "provision": "Art 4"}, {"source": "pdpl", "provision": "Art 18"}],
+      "severity": "medium",
+      "recommendation": "Implement subject-scoped destruction for each store."
+    },
+    {
+      "rule_id": "SA-PDPL-XB-01", "version": "0.1.0", "implemented": true,
+      "topic": "cross_border", "control": "transfer_mechanism", "category": "legal_requirement",
+      "title": "Transfer or disclosure outside the Kingdom",
+      "requirement": "Transfers outside the Kingdom are limited to the Art 29(1) purposes and meet Art 29(2) conditions (no harm to national security or vital interests; adequate protection not less than the PDPL per the competent authority's assessment; minimum necessary data), with details and exemptions in the Transfer Regulation (not reviewed).",
+      "evaluator": "transfer_mechanism",
+      "params": {"doc_type": "transfer_mechanism", "collection_location_fact": "markets.saudi_arabia.processes_in_kingdom", "mechanism": "PDPL Art 29 purposes and conditions; Transfer Regulation safeguards (not reviewed by this project)"},
+      "required_evidence": ["Processing location of each destination", "Documented Art 29 basis and safeguard"],
+      "source_refs": [{"source": "pdpl", "provision": "Art 29"}, {"source": "sa-transfer-reg", "provision": "whole regulation (not reviewed)"}],
+      "severity": "high",
+      "recommendation": "Confirm processing locations and document the Art 29 basis and safeguard for each non-Kingdom destination."
+    },
+    {
+      "rule_id": "SA-PDPL-NOT-02", "version": "0.1.0", "implemented": true,
+      "topic": "cross_border", "control": "transfer_notice", "category": "legal_requirement",
+      "title": "Notice at collection states processing outside the Kingdom",
+      "requirement": "When collecting directly, inform the data subject whether the data will be transferred, disclosed or processed outside the Kingdom.",
+      "evaluator": "notice_discloses", "params": {"attribute": "discloses_cross_border_transfer", "only_if_transfer": true},
+      "required_evidence": ["Collection notice / privacy policy"],
+      "source_refs": [{"source": "pdpl", "provision": "Art 13"}],
+      "severity": "low",
+      "recommendation": "State in the collection notice that prompts may be processed outside the Kingdom, where that is the case."
+    }
+  ],
+  "topic_notes": {}
+}

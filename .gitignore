@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+build/
+dist/
+*.egg-info/
+.venv/
+venv/
+# Generated reports (default output directory)
+privacy-agent-out/
+# Upstream reference checkout (studied, not vendored)
+ref/
+# Credential files - but keep the clearly fake fixture used to test that .env is never opened
+.env
+!examples/rag_app/.env
