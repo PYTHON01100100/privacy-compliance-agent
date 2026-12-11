@@ -15,6 +15,9 @@ covered by a test in `tests/test_protection.py` unless marked otherwise.
   values of 8 characters or fewer fully masked). Secrets are reported by type and `file:line` only.
   Code snippets, report text, CI summaries, annotations and error messages pass through a masking
   filter for emails, long digit runs, IBAN-like strings, Chinese ID shapes, IPv4 addresses and common key formats.
+  Before JSON, Markdown, or split reports are produced, the same protection is applied recursively to
+  public string values, including scope declarations and structured evidence attributes; identifiers,
+  enums and evidence references remain unchanged.
 - **Minimum evidence.** Per-file counts and at most two masked samples per type; one source line
   (masked, truncated to 160 characters) per code evidence item.
 - **Error paths.** CLI errors print a masked message without file content; tracebacks are suppressed

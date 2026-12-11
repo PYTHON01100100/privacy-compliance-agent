@@ -16,6 +16,7 @@ class Collection:
     evidence: List[Evidence] = field(default_factory=list)
     walk: WalkReport = field(default_factory=WalkReport)
     python_files: int = 0
+    python_files_discovered: int = 0
     terraform_files: int = 0
     parse_errors: List[str] = field(default_factory=list)
     git_history: Dict[str, Any] = field(default_factory=lambda: {"status": "disabled"})
@@ -48,8 +49,10 @@ def collect(root: str, scope: Dict[str, Any], limits: Optional[ScanLimits] = Non
     for rel, text in iter_files(root, limits=limits, excludes=excludes, report=col.walk):
         seen_paths.append(rel)
         if rel.endswith(".py"):
-            col.python_files += 1
+            col.python_files_discovered += 1
             add(ai.scan(rel, text))
+            if rel not in ai.parse_errors:
+                col.python_files += 1
         if rel.endswith(".tf"):
             col.terraform_files += 1
             tf.add_file(rel, text)

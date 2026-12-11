@@ -122,7 +122,7 @@ class TerraformScanner:
                 body, end = _block_body(clean, m.end() - 1)
                 line = clean.count("\n", 0, m.start()) + 1
                 self.blocks.append({"kind": m.group(1), "type": m.group(2), "name": m.group(3),
-                                    "attrs": _parse_body(body), "path": rel, "line": line})
+                                    "attrs": _parse_body(body), "body": body, "path": rel, "line": line})
         except ValueError:
             self.parse_errors.append(rel)
 
@@ -146,6 +146,7 @@ class TerraformScanner:
     def finish(self) -> List[Evidence]:
         out: List[Evidence] = []
         default_region = None
+        provider_regions: Dict[str, Any] = {}
         for b in self.blocks:
             if b["kind"] == "provider" and b["type"] == "aws":
                 raw = b["attrs"].get("region")
@@ -153,6 +154,8 @@ class TerraformScanner:
                 info = self.region_map.get(region) if isinstance(region, str) else None
                 if "alias" not in b["attrs"] and default_region is None:
                     default_region = region
+                alias = self._resolve(b["attrs"].get("alias"))
+                provider_regions["aws" + ("." + alias if isinstance(alias, str) else "")] = region
                 out.append(self._ev(
                     b, "iac_region",
                     f"AWS provider region {region or 'not resolvable from literals'}"
@@ -160,7 +163,7 @@ class TerraformScanner:
                     confidence="high" if info else "low", provider="aws", region=region,
                     country=info["country"] if info else None,
                     region_mapping_verified=bool(info and info["verified"]),
-                    alias=self._resolve(b["attrs"].get("alias"))))
+                    alias=alias))
         buckets = {b["name"]: b for b in self.blocks if b["kind"] == "resource" and b["type"] == "aws_s3_bucket"}
 
         def bucket_ref(attrs) -> Optional[str]:
@@ -170,11 +173,18 @@ class TerraformScanner:
                 return m.group(1) if m else None
             return None
 
-        info = self.region_map.get(default_region) if isinstance(default_region, str) else None
-        country = info["country"] if info else None
+        def resource_region(block):
+            raw = block["attrs"].get("provider")
+            if raw is None:
+                return default_region
+            ref = raw.get("expr") if isinstance(raw, dict) else raw
+            return provider_regions.get(ref) if isinstance(ref, str) else None
+
         for name, b in buckets.items():
-            out.append(self._ev(b, "iac_store", f"S3 bucket '{name}' declared (region {default_region or 'unknown'})",
-                                resource_type="aws_s3_bucket", name=name, region=default_region, country=country))
+            region = resource_region(b)
+            info = self.region_map.get(region) if isinstance(region, str) else None
+            out.append(self._ev(b, "iac_store", f"S3 bucket '{name}' declared (region {region or 'unknown'})",
+                                resource_type="aws_s3_bucket", name=name, region=region, country=info["country"] if info else None))
         controls = {n: {"public_block": None, "encryption": None, "expiration_days": None} for n in buckets}
         for b in self.blocks:
             if b["kind"] != "resource":
@@ -194,21 +204,38 @@ class TerraformScanner:
                     controls[ref]["encryption"] = alg
             elif t == "aws_s3_bucket_lifecycle_configuration":
                 ref = bucket_ref(a)
-                days = next((v for k, v in a.items() if k.endswith("expiration.days")), None)
-                if ref in controls and isinstance(days, int):
-                    controls[ref]["expiration_days"] = days
-                    out.append(self._ev(b, "retention_setting", f"S3 lifecycle expiration {days} days for bucket '{ref}'",
-                                        target=f"s3:{ref}", setting="lifecycle_expiration", value=days, bounded=True))
+                rules = []
+                body = b.get("body", "")
+                for m in re.finditer(r"\brule\s*\{", body):
+                    rule_body, _ = _block_body(body, m.end() - 1)
+                    ra = _parse_body(rule_body)
+                    days = self._resolve(next((v for k, v in ra.items() if k.endswith("expiration.days")), None))
+                    status = self._resolve(ra.get("status"))
+                    restricted = any(k.startswith("filter.") or k == "prefix" for k in ra)
+                    rules.append((days, status, restricted))
+                if not rules:
+                    rules = [(None, None, False)]
+                for days, status, restricted in rules:
+                    bounded = isinstance(days, int) and days > 0 and status == "Enabled" and not restricted
+                    if ref in controls and bounded:
+                        controls[ref]["expiration_days"] = days
+                    out.append(self._ev(b, "retention_setting", f"S3 lifecycle expiration {days if isinstance(days, int) else 'not resolvable'} days for bucket '{ref or 'unknown'}' (status {status or 'not resolvable'})",
+                                        target=f"s3:{ref}" if ref else "s3:unknown", setting="lifecycle_expiration", value=days,
+                                        bounded=bounded, lifecycle_status=status, coverage="whole_bucket" if not restricted else "restricted"))
             elif t == "aws_cloudwatch_log_group":
-                days = a.get("retention_in_days")
-                out.append(self._ev(b, "retention_setting" if isinstance(days, int) and days > 0 else "iac_log_group",
+                raw_days = a.get("retention_in_days")
+                days = self._resolve(raw_days)
+                state = "bounded" if isinstance(days, int) and days > 0 else ("explicit_zero" if days == 0 else ("absent" if raw_days is None else "unresolved"))
+                out.append(self._ev(b, "retention_setting" if state == "bounded" else "iac_log_group",
                                     f"CloudWatch log group '{b['name']}' retention "
-                                    + (f"{days} days" if isinstance(days, int) and days > 0 else "not set (never expire)"),
+                                    + (f"{days} days" if state == "bounded" else ("explicit zero (never expire)" if state == "explicit_zero" else ("not set (never expire)" if state == "absent" else "not resolvable from supported literals"))),
                                     target="cloud_logs", setting="retention_in_days", value=days,
-                                    bounded=isinstance(days, int) and days > 0, name=b["name"]))
+                                    bounded=state == "bounded", retention_state=state, name=b["name"]))
             elif t == "aws_db_instance":
-                out.append(self._ev(b, "iac_store", f"RDS instance '{b['name']}' declared (region {default_region or 'unknown'})",
-                                    resource_type=t, name=b["name"], region=default_region, country=country,
+                region = resource_region(b)
+                info = self.region_map.get(region) if isinstance(region, str) else None
+                out.append(self._ev(b, "iac_store", f"RDS instance '{b['name']}' declared (region {region or 'unknown'})",
+                                    resource_type=t, name=b["name"], region=region, country=info["country"] if info else None,
                                     storage_encrypted=a.get("storage_encrypted"),
                                     publicly_accessible=a.get("publicly_accessible"),
                                     backup_retention_period=a.get("backup_retention_period")))

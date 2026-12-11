@@ -84,6 +84,12 @@ def build_flows(col: Collection, scope: Dict[str, Any]) -> Dict[str, Any]:
         edges.append(e)
         return e
 
+    def provider_node_id(provider: str, client=None) -> str:
+        """Keep independently configured clients distinct when their location differs."""
+        base = "provider:" + re.sub(r"[^a-z0-9]+", "-", provider.lower()).strip("-")
+        region = client.attributes.get("region") if client is not None else None
+        return base + (":" + re.sub(r"[^a-z0-9-]+", "-", region.lower()) if isinstance(region, str) and region else "")
+
     subjects = sorted({s for a in scope.get("processing_activities", []) or [] for s in a.get("data_subjects", []) or []})
     node("subject", "Data subjects: " + (", ".join(subjects) if subjects else "end users (not declared)"), "data_subject")
     node("app", "Application (scanned code)", "application", app_countries, app_basis, app_ev)
@@ -99,10 +105,10 @@ def build_flows(col: Collection, scope: Dict[str, Any]) -> Dict[str, Any]:
     # model providers
     for e in col.by_kind("model_call"):
         prov = e.attributes["provider"]
-        nid = "provider:" + re.sub(r"[^a-z0-9]+", "-", prov.lower()).strip("-")
+        client = col.get(e.attributes.get("client_evidence_id") or "")
+        nid = provider_node_id(prov, client)
         decl = _match_provider(prov, declared_providers)
         countries, basis, evs = None, None, [e.evidence_id]
-        client = col.get(e.attributes.get("client_evidence_id") or "")
         if client is not None:
             evs.append(client.evidence_id)
             reg = client.attributes.get("region")
@@ -110,7 +116,8 @@ def build_flows(col: Collection, scope: Dict[str, Any]) -> Dict[str, Any]:
                 countries, basis = [regions[reg]["country"]], "observed_config"
         if countries is None and decl and decl.get("processing_countries"):
             countries, basis = decl["processing_countries"], "declared"
-        n = node(nid, prov, "model_provider", countries, basis, evs,
+        label = prov + (f" (configured region {client.attributes['region']})" if client and client.attributes.get("region") else "")
+        n = node(nid, label, "model_provider", countries, basis, evs,
                  role=(decl or {}).get("role", "unknown"), declared=bool(decl),
                  custom_endpoint=bool(client and client.attributes.get("custom_endpoint")))
         if n["countries"] is None and countries:
@@ -179,14 +186,23 @@ def build_flows(col: Collection, scope: Dict[str, Any]) -> Dict[str, Any]:
         edge("app", nid, "logging", "observed", e.attributes.get("data_labels", []),
              _pd_status(e.attributes.get("data_labels", []), None) if not e.attributes.get("sanitized") else PD_NOT_ESTABLISHED,
              [e.evidence_id])
-    # outbound HTTP to unknown hosts
+    # Direct HTTP calls are as much an observed disclosure as SDK calls.  Known
+    # hosts reuse provider rules; unknown hosts remain explicitly unknown.
     for e in col.by_kind("outbound_http"):
         host = e.attributes.get("host")
-        if e.attributes.get("provider"):
+        provider = e.attributes.get("provider")
+        labels = e.attributes.get("data_labels", [])
+        if provider:
+            nid = provider_node_id(provider)
+            decl = _match_provider(provider, declared_providers)
+            countries = decl.get("processing_countries") if decl else None
+            node(nid, provider, "model_provider", countries, "declared" if countries else None, [e.evidence_id],
+                 role=(decl or {}).get("role", "unknown"), declared=bool(decl), direct_http=True)
+            edge("app", nid, "disclosure", "observed", labels, _pd_status(labels, decl.get("receives_data_categories") if decl else None),
+                 [e.evidence_id], "Direct HTTP call to a known provider endpoint observed in code")
             continue
         nid = "external:" + (host or "unknown")
         node(nid, f"External endpoint {host or '(not literal)'}", "unknown_destination", None, None, [e.evidence_id])
-        labels = e.attributes.get("data_labels", [])
         edge("app", nid, "disclosure", "observed", labels, _pd_status(labels, None), [e.evidence_id],
              "Destination owner and location unknown")
     # IaC stores (declared infrastructure)

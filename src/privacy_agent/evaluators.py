@@ -302,6 +302,13 @@ def log_minimization(ctx: Ctx, params: Dict[str, Any]) -> List[Result]:
                               f"Log call includes content that may contain personal data: {', '.join(labels)}.", [e.evidence_id],
                               [], ["Free-text prompts and model output may contain personal data"]))
     if not out:
+        incomplete = bool(ctx.col.parse_errors) or ctx.col.walk.truncated or any(
+            p.endswith(".py") for p in ctx.col.walk.skipped_large + ctx.col.walk.skipped_binary)
+        if incomplete:
+            return [Result("application logs", NEEDS_EVIDENCE, "low",
+                           "No relevant log call was found, but Python analysis was incomplete.", [],
+                           ["Analyse Python files skipped due to parsing errors or scan limits"],
+                           ["Absence-based passes require complete supported Python coverage."])]
         out.append(Result("application logs", PASSED, "low",
                           "No log call with personal-data-labelled, prompt or model-output values was found in analysed Python files.",
                           [], [], ["Absence of a detected pattern is limited to supported, intra-function analysis"]))
@@ -344,7 +351,8 @@ def retention_defined(ctx: Ctx, params: Dict[str, Any]) -> List[Result]:
                 continue
         elif t == "iac_store":
             name = n["id"].rsplit(":", 1)[1]
-            hits = [e for e in rs if e.attributes.get("target") == f"s3:{name}"]
+            hits = [e for e in rs if e.attributes.get("target") == f"s3:{name}" and e.attributes.get("bounded") is True
+                    and e.attributes.get("coverage") == "whole_bucket"]
             if hits:
                 out.append(Result(n["label"], PASSED, "low", "Lifecycle expiration declared in Terraform.",
                                   ev + [h.evidence_id for h in hits], [], ["Declared IaC, not verified deployed state"]))

@@ -246,9 +246,16 @@ def infrastructure_observations(col) -> List[Dict[str, Any]]:
                         "category": "engineering_recommendation", "state": a["state"], "evidence_ids": [e.evidence_id],
                         "note": "Newer AWS defaults may still apply; customer-managed keys are not treated as universally required."})
     for e in col.by_kind("iac_log_group"):
-        out.append({"observation": f"CloudWatch log group '{e.attributes.get('name')}' has no retention set",
+        state = e.attributes.get("retention_state", "absent")
+        text = (f"CloudWatch log group '{e.attributes.get('name')}' has no retention set" if state == "absent"
+                else (f"CloudWatch log group '{e.attributes.get('name')}' explicitly sets zero retention"
+                      if state == "explicit_zero" else f"CloudWatch log group '{e.attributes.get('name')}' retention is not resolvable from supported literals"))
+        note = ("Unset retention keeps logs indefinitely." if state == "absent" else
+                ("Explicit zero retention keeps logs indefinitely." if state == "explicit_zero" else
+                 "The expression was not resolved; it must not be treated as indefinite retention."))
+        out.append({"observation": text,
                     "category": "engineering_recommendation", "state": e.attributes["state"], "evidence_ids": [e.evidence_id],
-                    "note": "Unset retention keeps logs indefinitely."})
+                    "note": note})
     for e in col.by_kind("iac_store"):
         a = e.attributes
         if a.get("resource_type") == "aws_db_instance":

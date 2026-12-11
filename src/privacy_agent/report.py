@@ -1,7 +1,9 @@
 """Markdown and JSON reports, plus a structural validator for the JSON report."""
 from __future__ import annotations
 
+import copy
 import json
+import re
 from typing import Any, Dict, List
 
 from .models import (APPLICABILITY, BASES, CONFIDENCES, ORIGINS, OUTCOMES, REVIEW_STATUSES, SEVERITIES)
@@ -15,8 +17,27 @@ DISCLAIMER = (
 )
 
 
+def public_report(report: Dict[str, Any]) -> Dict[str, Any]:
+    """Copy and mask every free-text value at the public-output boundary.
+
+    Declarations and structured evidence attributes are user-controlled and can
+    contain sensitive values. Keys, IDs, enums and reference lists remain intact
+    so consumers can still validate and join the report.
+    """
+    machine_date = re.compile(r"^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:[.+-]\d{2}:?\d{2}|Z)?)?$")
+    def protect(value):
+        if isinstance(value, str):
+            return value if machine_date.fullmatch(value) else mask_text(value)
+        if isinstance(value, list):
+            return [protect(item) for item in value]
+        if isinstance(value, dict):
+            return {key: protect(item) for key, item in value.items()}
+        return value
+    return protect(copy.deepcopy(report))
+
+
 def to_json(report: Dict[str, Any]) -> str:
-    return json.dumps(report, indent=2, ensure_ascii=False, sort_keys=False)
+    return json.dumps(public_report(report), indent=2, ensure_ascii=False, sort_keys=False)
 
 
 def validate_report(report: Dict[str, Any]) -> List[str]:
@@ -88,7 +109,6 @@ def split_report(report: Dict[str, Any], pack_id: str) -> Dict[str, Any]:
     need more than one pack; jurisdiction-specific and insufficient-evidence entries are
     recomputed for this pack alone.
     """
-    import copy
     pack = next((p for p in report["packs"] if p["pack_id"] == pack_id), None)
     if pack is None:
         raise ValueError(f"pack {pack_id} not in report")
@@ -115,7 +135,7 @@ def split_report(report: Dict[str, Any], pack_id: str) -> Dict[str, Any]:
         sub["comparison"].append({**t, "cells": cells, "classifications": classes})
     sub["split_from"] = {"packs": [p["pack_id"] for p in report["packs"]],
                          "note": "Single-jurisdiction view of a combined run; see the combined report for cross-pack comparison."}
-    return sub
+    return public_report(sub)
 
 
 def _esc(s: Any) -> str:
@@ -123,6 +143,7 @@ def _esc(s: Any) -> str:
 
 
 def to_markdown(r: Dict[str, Any]) -> str:
+    r = public_report(r)
     L: List[str] = []
     a = L.append
     ev = {e["evidence_id"]: e for e in r["evidence"]}
