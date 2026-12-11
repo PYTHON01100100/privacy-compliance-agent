@@ -20,7 +20,8 @@
 Values are labelled by variable/attribute/key *names* (e.g. `email`, `phone`, `full_name`,
 `national_id`, `customer`), free-text inputs (`question`, `query`, `message`) and retrieved RAG
 context. Labels propagate through assignments inside one function. Calls named like
-`redact`/`mask`/`anonymize`/`hash` clear labels; `len(...)` clears labels. Unknown calls pass labels
+`redact`/`mask`/`anonymize`/`hash` label their own result as sanitized; combining that result with
+a raw labelled value preserves the raw label. `len(...)` clears labels. Unknown calls pass labels
 through (conservative).
 
 Sensitive column names in CSV-like headers are matched against the upstream `pdpl-audit` keyword table (English and Arabic) on whole tokens of each column name (snake, kebab, camel case; the Arabic article ال is allowed). Deliberately truncated Latin stems such as `diagnos` match as prefixes. Token matching avoids substring hits such as `sect` in `section`, but generic words can still produce hints (for example `minor_version`). Header hits are hints, not findings.

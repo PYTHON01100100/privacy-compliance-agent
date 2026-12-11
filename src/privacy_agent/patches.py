@@ -72,12 +72,31 @@ def _rewrite_log_call(src: str, line_no: int) -> str:
         raise PatchError("unsupported: format string must use only %s placeholders matching the arguments")
     lines = src.splitlines(True)
     line = lines[line_no - 1]
-    seg = line[call.col_offset:call.end_col_offset]
+    seg = ast.get_source_segment(src, call)
+    if not seg:
+        raise PatchError("unsupported: could not recover the log-call source segment")
+    # AST columns are UTF-8 byte offsets. Locate the recovered source text in
+    # the decoded line instead of slicing with those byte offsets.
+    start = line.find(seg)
+    if start < 0 or line.find(seg, start + 1) >= 0:
+        raise PatchError("unsupported: log-call source segment is ambiguous")
     func_src = ast.get_source_segment(src, call.func)
     new_fmt = fmt.replace("%s", "[redacted: %d chars]")
-    new_args = ", ".join([repr(new_fmt)] + [f"len(str({ast.get_source_segment(src, a)}))" for a in call.args[1:]])
+    def safe_kw(keyword):
+        value = keyword.value
+        if any(isinstance(n, ast.Name) and any(x in n.id.lower() for x in ("email", "phone", "name", "address", "token", "secret", "password"))
+               for n in ast.walk(value)):
+            raise PatchError("unsupported: logging keyword may contain sensitive content; no patch proposed")
+        if not all(isinstance(n, (ast.Constant, ast.Dict, ast.List, ast.Tuple, ast.Load)) for n in ast.walk(value)):
+            raise PatchError("unsupported: logging keyword is not a literal safe option; no patch proposed")
+        source = ast.get_source_segment(src, value)
+        if keyword.arg is None or source is None:
+            raise PatchError("unsupported: **kwargs are not safely reviewable")
+        return f"{keyword.arg}={source}"
+    new_args = ", ".join([repr(new_fmt)] + [f"len(str({ast.get_source_segment(src, a)}))" for a in call.args[1:]]
+                         + [safe_kw(k) for k in call.keywords])
     new_call = f"{func_src}({new_args})"
-    lines[line_no - 1] = line[:call.col_offset] + new_call + line[call.col_offset + len(seg):]
+    lines[line_no - 1] = line[:start] + new_call + line[start + len(seg):]
     out = "".join(lines)
     ast.parse(out)
     return out

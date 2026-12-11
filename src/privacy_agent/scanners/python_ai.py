@@ -133,6 +133,11 @@ class _FunctionAnalyzer:
         self.lines = lines
         self.labels: Dict[str, Set[str]] = {}
         self.collections: Set[str] = set(scanner.module_collections)
+        # Function locals shadow module bindings.  They are deliberately not
+        # written back to the scanner, which prevents sibling functions from
+        # borrowing each other's clients.
+        self.clients: Dict[str, Tuple[str, str]] = (scanner.clients if isinstance(func, ast.Module)
+                                                     else dict(scanner.clients))
         if isinstance(func, (ast.FunctionDef, ast.AsyncFunctionDef)):
             for a in func.args.args + func.args.kwonlyargs:
                 lab = _name_labels(a.arg)
@@ -159,7 +164,7 @@ class _FunctionAnalyzer:
                 return set()  # a length reveals no content
             if last in RETRIEVAL_METHODS and self._is_store_receiver(node.func):
                 return {"retrieved_context"}
-            if self.s.is_model_call(d):
+            if self.s.is_model_call(d, self.clients):
                 return {"model_response"}
             out: Set[str] = set()
             for a in node.args:
@@ -184,9 +189,27 @@ class _FunctionAnalyzer:
         return name in self.collections or bool(re.search(r"(?i)(collection|vector|store|index|retriever|db)", name))
 
     def run(self) -> None:
-        body = list(ast.walk(self.func)) if not isinstance(self.func, ast.Module) else [
-            n for stmt in self.func.body if not isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
-            for n in ast.walk(stmt)]
+        def scoped_nodes(root):
+            out = []
+            def visit(node, is_root=False):
+                if not is_root and isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)):
+                    return
+                out.append(node)
+                for child in ast.iter_child_nodes(node):
+                    visit(child)
+            if isinstance(root, ast.Module):
+                for stmt in root.body:
+                    visit(stmt)
+            else:
+                for stmt in root.body:
+                    visit(stmt)
+            return out
+        body = scoped_nodes(self.func)
+        # Identify clients before inspecting calls, but only in this lexical
+        # scope (nested functions are deliberately excluded above).
+        for n in body:
+            if isinstance(n, ast.Assign) and isinstance(n.value, ast.Call):
+                self.s._maybe_client(n, self.clients)
         # propagate labels to a fixed point (bounded)
         for _ in range(4):
             changed = False
@@ -213,8 +236,6 @@ class _FunctionAnalyzer:
                         new = set(lab)
                         if PROMPT_NAME.search(nm):
                             new.add("prompt_content")
-                        if "sanitized" in new:
-                            new = {"sanitized"}
                         if not new <= self.labels.get(nm, set()):
                             self.labels[nm] = self.labels.get(nm, set()) | new
                             changed = True
@@ -258,12 +279,13 @@ class PythonAIScanner:
                 return mod
         return None
 
-    def is_model_call(self, d: List[str]) -> bool:
+    def is_model_call(self, d: List[str], clients: Optional[Dict[str, Tuple[str, str]]] = None) -> bool:
         if not d or len(d) < 2:
             return False
+        clients = self.clients if clients is None else clients
         tail = tuple(x for x in d[1:] if x != "()")
         return any(tail[-len(suf):] == suf for suf in MODEL_CALL_SUFFIXES if len(tail) >= len(suf)) and (
-            d[0] in self.clients or self._provider_for_root(d[0]) is not None)
+            d[0] in clients or self._provider_for_root(d[0]) is not None)
 
     def _add(self, kind: str, node: ast.AST, summary: str, basis="observed", confidence="high", **attrs) -> Evidence:
         line = getattr(node, "lineno", 1)
@@ -291,17 +313,14 @@ class PythonAIScanner:
             elif isinstance(n, ast.ImportFrom) and n.module:
                 for a in n.names:
                     self.imports[a.asname or a.name] = f"{n.module}.{a.name}"
-        # module-level client/collection assignments first
-        for n in ast.walk(tree):
-            if isinstance(n, ast.Assign) and isinstance(n.value, ast.Call):
-                self._maybe_client(n)
         _FunctionAnalyzer(self, tree, rel, self.lines).run()
         for n in ast.walk(tree):
             if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 _FunctionAnalyzer(self, n, rel, self.lines).run()
         return self.evidence[start:]
 
-    def _maybe_client(self, n: ast.Assign) -> None:
+    def _maybe_client(self, n: ast.Assign, clients: Optional[Dict[str, Tuple[str, str]]] = None) -> None:
+        clients = self.clients if clients is None else clients
         call = n.value
         assert isinstance(call, ast.Call)
         d = _dotted(call.func) or []
@@ -339,7 +358,7 @@ class PythonAIScanner:
                 ev = self._add("model_client", n, "AWS Bedrock runtime client created",
                                provider="AWS Bedrock", region=region, region_env_var=env, endpoint_host=None)
                 for nm in names:
-                    self.clients[nm] = ("AWS Bedrock", ev.evidence_id)
+                    clients[nm] = ("AWS Bedrock", ev.evidence_id)
             return
         if provider is None or d[-1] not in CLIENT_CLASSES:
             return
@@ -359,7 +378,7 @@ class PythonAIScanner:
                        provider=provider, endpoint_host=host, endpoint_env_var=env, region=region,
                        custom_endpoint=bool(base is not None))
         for nm in names:
-            self.clients[nm] = (provider, ev.evidence_id)
+            clients[nm] = (provider, ev.evidence_id)
 
     # ------------------------------------------------------------ call inspection
     def inspect_call(self, call: ast.Call, fa: _FunctionAnalyzer) -> None:
@@ -367,7 +386,7 @@ class PythonAIScanner:
         if not d:
             return
         last = d[-1]
-        if self.is_model_call(d):
+        if self.is_model_call(d, fa.clients):
             self._model_call(call, d, fa)
             return
         svc_mod = self._service_for_root(d[0])
@@ -471,8 +490,8 @@ class PythonAIScanner:
 
     def _model_call(self, call: ast.Call, d: List[str], fa: _FunctionAnalyzer) -> None:
         root = d[0]
-        if root in self.clients:
-            provider, client_ev = self.clients[root]
+        if root in fa.clients:
+            provider, client_ev = fa.clients[root]
             basis = "client_type"
         else:
             provider, client_ev, basis = self._provider_for_root(root) or "unknown", None, "module"
