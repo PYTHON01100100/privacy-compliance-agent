@@ -31,6 +31,18 @@ SDK_MODULES = {
     "cohere": ("Cohere", {}),
     "mistralai": ("Mistral AI", {}),
 }
+# Non-LLM third-party SDKs that send data out (upstream catalogue TP-02 analytics, TP-03 error
+# tracking, plus messaging). module -> (service, category, data-sending methods, client classes)
+SERVICE_SDKS = {
+    "sentry_sdk": ("Sentry", "error tracking",
+                   {"init", "set_user", "set_context", "set_extra", "set_tag", "capture_message", "capture_exception"}, set()),
+    "posthog": ("PostHog", "analytics", {"capture", "identify", "alias", "set", "group_identify"}, {"Posthog"}),
+    "mixpanel": ("Mixpanel", "analytics", {"track", "people_set", "people_set_once", "alias"}, {"Mixpanel"}),
+    "segment.analytics": ("Segment", "analytics", {"track", "identify", "page", "group", "alias"}, {"Client"}),
+    "analytics": ("Segment", "analytics", {"track", "identify", "page", "group", "alias"}, {"Client"}),
+    "twilio": ("Twilio", "SMS/voice", {"create"}, {"Client"}),
+    "sendgrid": ("SendGrid", "email", {"send"}, {"SendGridAPIClient"}),
+}
 CLIENT_CLASSES = {"OpenAI", "AsyncOpenAI", "AzureOpenAI", "AsyncAzureOpenAI", "Anthropic", "AsyncAnthropic",
                   "AnthropicBedrock", "AnthropicVertex", "Client", "ClientV2", "Mistral", "GenerativeModel"}
 MODEL_CALL_SUFFIXES = (
@@ -219,6 +231,7 @@ class PythonAIScanner:
         self.module_collections: Set[str] = set()
         self.imports: Dict[str, str] = {}      # alias -> dotted module or module.attr
         self.clients: Dict[str, Tuple[str, str]] = {}  # var name -> (provider, client evidence id)
+        self.service_clients: Dict[str, str] = {}      # var name -> SERVICE_SDKS module key
         self.rel = ""
         self.lines: List[str] = []
         self.parse_errors: List[str] = []
@@ -232,6 +245,17 @@ class PythonAIScanner:
             if target == mod or target.startswith(mod + "."):
                 cls = target.rsplit(".", 1)[-1]
                 return overrides.get(cls, prov)
+        return None
+
+    def _service_for_root(self, root: str) -> Optional[str]:
+        if root in self.service_clients:
+            return self.service_clients[root]
+        target = self.imports.get(root)
+        if not target:
+            return None
+        for mod in sorted(SERVICE_SDKS, key=len, reverse=True):
+            if target == mod or target.startswith(mod + "."):
+                return mod
         return None
 
     def is_model_call(self, d: List[str]) -> bool:
@@ -253,6 +277,7 @@ class PythonAIScanner:
     def scan(self, rel: str, text: str) -> List[Evidence]:
         self.rel, self.lines = rel, text.splitlines()
         self.imports, self.clients, self.module_collections = {}, {}, set()
+        self.service_clients = {}
         start = len(self.evidence)
         try:
             tree = ast.parse(text, filename=rel)
@@ -298,6 +323,11 @@ class PythonAIScanner:
                           location_known=d[-1] in ("PersistentClient", "FAISS"))
             return
         root = d[0]
+        svc_mod = self._service_for_root(root) if root not in self.service_clients else None
+        if svc_mod and d[-1] in SERVICE_SDKS[svc_mod][3]:
+            for nm in names:
+                self.service_clients[nm] = svc_mod
+            return
         provider = self._provider_for_root(root)
         if d[-1] == "client" and root in self.imports and self.imports[root] == "boto3":
             svc = _const_str(call.args[0]) if call.args else _const_str(
@@ -339,6 +369,10 @@ class PythonAIScanner:
         last = d[-1]
         if self.is_model_call(d):
             self._model_call(call, d, fa)
+            return
+        svc_mod = self._service_for_root(d[0])
+        if svc_mod and last in SERVICE_SDKS[svc_mod][2] and (len(d) > 1):
+            self._service_call(call, d, svc_mod, fa)
             return
         if d[0] in self.imports and self.imports[d[0]] in ("requests", "httpx") and last in (
                 "post", "put", "get", "request", "patch"):
@@ -413,6 +447,27 @@ class PythonAIScanner:
                 if by_time:
                     self._add("retention_setting", call, f"Time-based purge of {recv}", target="vector_store",
                               setting="time_based_delete", bounded=True, store=recv)
+
+    def _service_call(self, call: ast.Call, d: List[str], mod: str, fa: _FunctionAnalyzer) -> None:
+        service, category, _, _ = SERVICE_SDKS[mod]
+        lab: Set[str] = set()
+        for a in call.args:
+            lab |= fa.expr_labels(a)
+        kw = {k.arg: k.value for k in call.keywords}
+        for k in call.keywords:
+            if k.arg not in ("dsn", "traces_sample_rate", "environment", "release", "api_key", "project_api_key"):
+                lab |= fa.expr_labels(k.value)
+        extra = {}
+        if mod == "sentry_sdk" and d[-1] == "init":
+            v = kw.get("send_default_pii")
+            extra["send_default_pii"] = v.value if isinstance(v, ast.Constant) else None
+            if extra["send_default_pii"] is True:
+                lab.add("personal_data_field:send_default_pii")   # request user, IP, cookies, headers
+        pd = sorted(x for x in lab if x not in ("sanitized", "model_response"))
+        method = ".".join(x for x in d[1:] if x != "()")
+        self._add("service_call", call, f"Data sent to {service} ({category}) via {method}",
+                  basis="inferred" if pd else "observed", confidence="medium",
+                  provider=service, category=category, method=method, data_labels=pd, **extra)
 
     def _model_call(self, call: ast.Call, d: List[str], fa: _FunctionAnalyzer) -> None:
         root = d[0]

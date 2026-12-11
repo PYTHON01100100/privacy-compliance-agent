@@ -21,4 +21,4 @@ privacy-agent = "privacy_agent.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-privacy_agent = ["data/*.json", "jurisdictions/*/pack.json", "jurisdictions/*/README.md", "jurisdictions/*/references/*.md", "jurisdictions/*/references/sectors/*.md"]
+privacy_agent = ["data/*.json", "jurisdictions/*/pack.json", "jurisdictions/*/README.md", "jurisdictions/*/references/*.md", "jurisdictions/*/references/sectors/*.md", "skills/*/SKILL.md"]

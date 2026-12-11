@@ -144,7 +144,11 @@ class ScopeVariationTests(unittest.TestCase):
         r = run_audit(SAMPLE, s, now=NOW)
         self.assertEqual(validate_report(r), [])
         for f in findings(r):
-            self.assertNotEqual(f["outcome"], "Not applicable")
+            if f["outcome"] == "Not applicable":
+                # only possible where a declared fact (here: sector "general") rules the rule out
+                self.assertEqual(f["applicability"], "does_not_apply")
+                self.assertIn(f["rule_id"], ("SA-SAMA-00", "SA-HEALTH-00", "SA-GOV-00"))
+                self.assertIn("Rule scope (does_not_apply)", f["applicability_rationale"])
         self.assertGreaterEqual(len(r["unanswered_questions"]), 8)
 
     def test_provider_location_unknown_needs_evidence(self):

@@ -18,11 +18,24 @@ DOC_TYPES = ("provider_agreement", "transfer_mechanism", "separate_consent_recor
              "retention_schedule", "provider_retention_terms", "deletion_procedure", "pia",
              "transfer_risk_assessment", "other")
 DOC_STATUSES = ("present", "absent", "unknown")
+# Sectors. "financial", "health" and "government" correspond to the upstream Saudi sector notes
+# (references/sectors/sama.md, health.md, government.md). Aliases are accepted on input.
+SECTORS = ("general", "financial", "health", "government", "other")
+SECTOR_ALIASES = {"fintech": "financial", "sama": "financial", "finance": "financial", "banking": "financial",
+                  "gov": "government", "public_sector": "government", "healthcare": "health"}
+
+
+def sector_list(value: Any) -> Optional[List[str]]:
+    """Canonical sector list from a scope value (string or list); None when unknown."""
+    if value is None:
+        return None
+    items = [value] if isinstance(value, str) else list(value)
+    return sorted({SECTOR_ALIASES.get(str(v).strip().lower(), str(v).strip().lower()) for v in items})
 
 TEMPLATE: Dict[str, Any] = {
     "schema_version": SCOPE_SCHEMA_VERSION,
     "product": {"name": "", "description": ""},
-    "sector": "general",
+    "sector": None,  # general | financial (alias: sama, fintech) | health | government (alias: gov) | other; or a list
     "customer_types": ["consumer"],
     "markets": {
         "eu": {"established_in_eu": None, "offers_to_or_monitors_individuals_in_eu": None},
@@ -57,6 +70,14 @@ def validate_scope(scope: Dict[str, Any]) -> List[str]:
         return ["scope must be a JSON object"]
     if scope.get("schema_version") != SCOPE_SCHEMA_VERSION:
         errs.append(f"unsupported scope schema_version {scope.get('schema_version')!r}")
+    sec = scope.get("sector", "general")
+    if sec is not None:
+        if not (isinstance(sec, str) or (isinstance(sec, list) and all(isinstance(x, str) for x in sec))):
+            errs.append("sector must be null, a string or a list of strings")
+        else:
+            bad = [x for x in sector_list(sec) if x not in SECTORS]
+            if bad:
+                errs.append(f"sector values {bad} not in {SECTORS} (aliases: {sorted(SECTOR_ALIASES)})")
     markets = scope.get("markets", {})
     if not isinstance(markets, dict):
         errs.append("markets must be an object")
@@ -152,12 +173,31 @@ def eval_condition(cond: Dict[str, Any], scope: Dict[str, Any], missing: List[st
         if v is None:
             missing.append(cond["fact"])
             return None
+        if cond["fact"] == "sector":
+            v = sector_list(v)
+        if "contains" in cond:
+            items = v if isinstance(v, list) else [v]
+            return cond["contains"] in items
         if "equals" in cond:
             return v == cond["equals"]
         if "in" in cond:
             return v in cond["in"]
         return bool(v)
     raise ScopeError(f"unsupported condition {sorted(cond)}")
+
+
+def rule_applicability(rule: Dict[str, Any], scope: Dict[str, Any]) -> Tuple[str, str, List[str]]:
+    """Rule-level condition (optional), evaluated after the pack-level one."""
+    app = rule.get("applicability")
+    if not app:
+        return APPLIES, "", []
+    missing: List[str] = []
+    res = eval_condition(app["condition"], scope, missing)
+    if res is True:
+        return APPLIES, app["rationale"], []
+    if res is False:
+        return DOES_NOT_APPLY, app["rationale"], []
+    return UNKNOWN, app["rationale"], sorted(set(missing))
 
 
 def pack_applicability(pack: Dict[str, Any], scope: Dict[str, Any]) -> Tuple[str, str, List[str]]:
@@ -179,6 +219,9 @@ def unanswered_questions(packs: List[Dict[str, Any]], scope: Dict[str, Any]) -> 
             if get_fact(scope, fact) is None and fact not in seen:
                 seen.add(fact)
                 out.append({"fact": fact, "pack": p["pack_id"], "question": q})
+    if sector_list(scope.get("sector", "general")) is None:
+        out.append({"fact": "sector", "pack": "*",
+                    "question": "Which sector(s) does the product operate in (general, financial, health, government, other)?"})
     if not scope.get("processing_activities"):
         out.append({"fact": "processing_activities", "pack": "*", "question": "Which processing activities, purposes and data categories are in scope?"})
     else:

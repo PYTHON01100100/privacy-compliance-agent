@@ -26,14 +26,16 @@ The tool gives engineering, privacy, security, and product teams a common, trace
 | Scope profile | JSON profile of markets, sector, roles, purposes, data categories, providers, stores, deployment, documents. Unknown facts stay `null` and become explicit questions. | The tool does not compute legal thresholds (e.g. CCPA "business" revenue). |
 | Evidence model | Every finding links to evidence with origin (`static_scan`, `configuration`, `document`, `declaration`), basis (`observed`, `inferred`, `declared`, `document`) and confidence. | `runtime_observation` is defined but unused. |
 | Python AI/RAG checks | AST analysis (code is never executed) of OpenAI, Anthropic, Gemini, Cohere, Mistral and Bedrock clients, prompts, logs, Chroma/LangChain-style vector stores, deletes, log rotation, `store=` | Intra-function, name-based inference; Python only. |
+| Third-party services | Python calls to Sentry (incl. `send_default_pii`), PostHog, Mixpanel, Segment, Twilio, SendGrid feed the same provider rules; `requirements.txt`, `pyproject.toml` and `package.json` dependencies listed as candidate integrations | JavaScript code is not analysed, only its dependencies. |
+| Repository hygiene | Real-looking personal data in data files (CSV, JSON, SQL, XLSX ...), committed database dumps, possible secrets, `.env` not git-ignored, governance-document candidates; optional `--git-history N` over recent commits | Observations, not legal findings. |
 | Data-flow map | Mermaid diagram and JSON inventory; observed vs inferred vs declared paths; unknown locations and unanalysed paths listed as gaps | Backups, subprocessors and support access only if declared. |
 | Four-pack comparison | Classifies each topic as shared requirement, jurisdiction-specific requirement, compatible difference, potential conflict or insufficient evidence | Potential conflicts come only from declared facts. |
-| Reports | Markdown and JSON; coverage per pack, no global score; masked evidence | — |
+| Reports | Markdown and JSON; coverage per pack (no global score), open items to provide, source-currency warnings, masked evidence | — |
 | Terraform/AWS (P2) | Region (with reviewed AWS geography), S3 public access block / encryption / lifecycle, CloudWatch retention, RDS settings — always labelled *declared, not deployed state* | Small resource subset; no modules or plan files. |
 | CI (P2) | Baseline diff (product vs rule-pack changes), report-only default, configurable gate, suppressions with owner/reason/expiry, GitHub annotations | The example workflow has not been run on GitHub Actions. |
 | Patches (P2) | One transformation: rewrite a flagged `%`-style log call to log lengths instead of content; diff validated in a temporary copy | Target files are never modified by the tool. |
 | Drafts (P3) | Processing inventory, privacy-notice points, data-subject-request plan — tagged OBSERVED / DECLARED / CANDIDATE / OPEN | Drafts only; no endpoint code. |
-| Agent skills | [`privacy-audit`](skills/privacy-audit/SKILL.md) (four-jurisdiction comparison) and one per jurisdiction: [`eu-audit`](skills/eu-audit/SKILL.md), [`california-audit`](skills/california-audit/SKILL.md), [`china-audit`](skills/china-audit/SKILL.md), [`saudi-audit`](skills/saudi-audit/SKILL.md). All run the same CLI and require model-written explanation to be labelled. | Not exercised in a live agent session by tests. |
+| Agent skills | [`privacy-audit`](src/privacy_agent/skills/privacy-audit/SKILL.md) (four-jurisdiction comparison) and one per jurisdiction: [`eu-audit`](src/privacy_agent/skills/eu-audit/SKILL.md), [`california-audit`](src/privacy_agent/skills/california-audit/SKILL.md), [`china-audit`](src/privacy_agent/skills/china-audit/SKILL.md), [`saudi-audit`](src/privacy_agent/skills/saudi-audit/SKILL.md). All run the same CLI and require model-written explanation to be labelled. | Not exercised in a live agent session by tests. |
 
 ## Setup
 
@@ -47,6 +49,20 @@ python -m venv .venv
 pip install .
 privacy-agent --version
 ```
+
+## Use with Claude Code, Codex and other agents
+
+The skills ship inside the package. After `pip install .`:
+
+```bash
+privacy-agent skills list
+privacy-agent skills install                      # Claude Code, all projects: ~/.claude/skills/
+privacy-agent skills install --scope project      # Claude Code, this project: ./.claude/skills/
+privacy-agent skills install --agent codex        # Codex and other Agent Skills readers: ~/.agents/skills/
+privacy-agent skills install --dest <folder>      # any other agent
+```
+
+Add `--only saudi-audit` (comma-separated) to install some skills, and `--force` to replace an existing install. Restart the agent session, then ask, for example, "run the saudi-audit skill on this repo" (Claude Code: `/saudi-audit`). Locations were taken from the Claude Code and Codex documentation on 2026-12-11; if your Codex version reads another folder (some pages mention `~/.codex/skills`), use `--dest`. The skills call the `privacy-agent` CLI, so keep the package installed where the agent runs.
 
 ## Usage
 
@@ -90,11 +106,21 @@ privacy-agent draft inventory --report privacy-agent-out/privacy-report.json --o
 
 `ci` exits 0 in report-only mode. In `enforce` mode it exits 1 only when a `Potential issue` matches the gate's rules; `Needs evidence` never gates unless listed explicitly, and rules with unverified sources are excluded unless `allow_unverified_rules` is set.
 
+Optional history scan (off by default; reads only lines added in the last N commits of the scanned folder; git runs with filters and external diff disabled):
+
+```bash
+privacy-agent audit path/to/project --scope privacy-scope.json --git-history 200
+```
+
 Run the tests:
 
 ```bash
 python -m unittest discover -s tests
 ```
+
+Contributing (jurisdiction reviews and code): see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Feature comparison with the original `pdpl-audit` project: [docs/upstream-parity.md](docs/upstream-parity.md).
 
 ## Finding outcomes
 
@@ -109,7 +135,7 @@ The first release compares three questions: (1) external disclosure to model pro
 | European Union | 7 GDPR checks + 1 ePrivacy placeholder | **Unverified** — the official EUR-Lex text could not be retrieved; results carry this limitation and are excluded from CI gating by default | Member State law, ePrivacy, DPIA/DPO/records, AI Act, UK/Swiss law |
 | US/California | 5 CCPA checks | Provision text checked 2026-12-11 against the CPPA-hosted statute | CCPA regulations, opt-out/sensitive-data rules, all other US laws |
 | China | 8 PIPL checks | Provision text checked 2026-12-11 against the CAC-hosted text | CAC cross-border measures and thresholds (pathways are asked, not decided), DSL/CSL |
-| Saudi Arabia | 7 PDPL checks | Provision text checked 2026-12-11 against the SDAIA platform text; Transfer Regulation unverified | Implementing/Transfer Regulation details, NCA controls, SAMA/health/government modules |
+| Saudi Arabia | 7 PDPL checks + 3 sector placeholders (SAMA, health, government; selected by the declared sector, not evaluated) | Provision text checked 2026-12-11 against the SDAIA platform text; Transfer Regulation unverified | Implementing/Transfer Regulation details, NCA controls, SAMA/health/government modules |
 
 "Provision text checked" means the provision's location and gist were compared with an official text (machine-assisted); it is **not** a legal review. California coverage is not US coverage; EU coverage is not coverage of every European jurisdiction. Each jurisdiction lives in its own folder, `src/privacy_agent/jurisdictions/<pack>/`, with `pack.json` (rules, sources, review status) and a generated `README.md` listing provisions, required evidence, dates and a reviewer checklist: [EU](src/privacy_agent/jurisdictions/eu/README.md), [US/California](src/privacy_agent/jurisdictions/us_california/README.md), [China](src/privacy_agent/jurisdictions/china/README.md), [Saudi Arabia](src/privacy_agent/jurisdictions/saudi_arabia/README.md). A reviewer for one law only needs that folder. The Saudi folder also carries the upstream `pdpl-audit` reference summaries, including the SAMA, health and government sector notes, copied verbatim under `references/` as **unverified reviewer material**: no rule or finding is derived from them. After editing a pack, run `privacy-agent packs validate` and `privacy-agent packs docs`; a test fails if the documents are stale. Index: [docs/rules.md](docs/rules.md).
 

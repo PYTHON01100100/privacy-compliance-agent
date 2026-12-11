@@ -112,6 +112,16 @@ def validate_pack(pack: Dict[str, Any]) -> List[str]:
                 errs.append(f"{w}: implemented rule needs at least one source reference")
         elif ev is not None:
             errs.append(f"{w}: placeholder rule must have evaluator null")
+        rapp = r.get("applicability")
+        if rapp is not None:
+            if not (isinstance(rapp, dict) and isinstance(rapp.get("condition"), dict)
+                    and isinstance(rapp.get("rationale"), str)):
+                errs.append(f"{w}: applicability needs a condition object and a rationale")
+        rref = r.get("reference")
+        if rref is not None and rref not in {m.get("path") for m in pack.get("reference_material", [])}:
+            errs.append(f"{w}: reference {rref!r} is not listed in reference_material")
+        if impl and rref is not None:
+            errs.append(f"{w}: implemented rules cite sources, not reference material")
         for ref in refs:
             if ref.get("source") not in source_ids:
                 errs.append(f"{w}: unknown source {ref.get('source')}")

@@ -35,8 +35,21 @@ Not covered: CCPA regulations, opt-out of sale/sharing, sensitive-PI limits, and
 5. Read `privacy-agent-out/us_california/privacy-report.json` (authoritative) and summarise: applicability and open
    questions; coverage counts (concluded / needs evidence / not evaluated / unsupported, never a score);
    `Potential issue` findings with finding ID, masked evidence location and source review status.
-6. The rules and sources for this pack, with a reviewer checklist, are in
-   `src/privacy_agent/jurisdictions/us_california/README.md`.
+6. The rules and sources for this pack, with a reviewer checklist, are in the `README.md` inside the folder
+   printed by `privacy-agent packs path us_california`.
+
+## Optional steps (ask first)
+
+- **Git history:** add `--git-history 200` (or another bound) only if the user agrees. It reads lines
+  added in recent commits for personal data and secrets; results stay masked.
+- **Source currency:** the report lists sources that were never reviewed or are older than 180 days.
+  If the user allows web access, you may check the official source URLs in the pack for later changes.
+  Report what you found under "Model-generated source check - not part of the deterministic findings".
+  Never edit `pack.json` or change findings yourself; propose a pack update for human review instead.
+- **Open items:** the report's "Open items to provide" list is the shortest path to resolving
+  `Needs evidence` results; offer to help the user fill the scope profile from it (facts they state only).
+- **Repository hygiene:** mention `[action]` items (real-looking personal data, dumps, possible secrets,
+  `.env` not ignored) separately from legal findings.
 
 ## Reply shape
 

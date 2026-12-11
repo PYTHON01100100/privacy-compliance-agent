@@ -176,6 +176,24 @@ def to_markdown(r: Dict[str, Any]) -> str:
     for p in r["packs"]:
         a(f"- **{p['pack_id']}**: {_esc(p['coverage_statement'])} Not covered: {_esc('; '.join(p['not_covered']))}.")
     a("")
+    flagged = [(c["pack_id"], s) for c in r["coverage"]["packs"] for s in c.get("source_currency", [])
+               if s["status"] != "current"]
+    if flagged:
+        a("**Source currency:** sources never reviewed, or reviewed more than 180 days before this report, "
+          "may be out of date:")
+        a("")
+        for pid, s in flagged:
+            a(f"- {pid}/{s['source_id']}: {s['status']}" + (f" (reviewed {s['reviewed_on']}, {s['age_days']} days)"
+                                                            if s.get("reviewed_on") else ""))
+        a("")
+    if r.get("open_items"):
+        a("**Open items to provide** (documents, facts and decisions that would resolve findings; most widely needed first):")
+        a("")
+        for it in r["open_items"][:40]:
+            a(f"- {_esc(it['item'])} - packs: {', '.join(it['packs'])}; rules: {', '.join(it['rule_ids'][:6])}")
+        if len(r["open_items"]) > 40:
+            a(f"- ... {len(r['open_items']) - 40} more in the JSON report (`open_items`)")
+        a("")
 
     if r.get("split_from"):
         a(f"- Single-jurisdiction view of a run over: {', '.join(r['split_from']['packs'])}. {r['split_from']['note']}")
@@ -280,6 +298,17 @@ def to_markdown(r: Dict[str, Any]) -> str:
         where = f"{loc.get('path')}:{loc.get('line')}" if loc.get("line") else (loc.get("path") or "")
         a(f"| {e['evidence_id']} | {e['kind']} | {e['origin']}/{e['basis']} | {e['confidence']} | {_esc(where)} | {_esc(e['summary'])} |")
     a("")
+    if r.get("repository_observations"):
+        a("**Repository hygiene (engineering observations, not legal findings):**")
+        a("")
+        for o in r["repository_observations"]:
+            a(f"- [{o['level']}] {_esc(o['observation'])} - {_esc(o['note'])} ({', '.join(o['evidence_ids'])})")
+        a("")
+    gh = r["target"].get("git_history", {})
+    if gh.get("status") not in (None, "disabled"):
+        a(f"Git history: {gh.get('commits_scanned', 0)} of {gh.get('requested_commits')} requested commits scanned "
+          f"(status: {_esc(gh.get('status'))}{', output truncated' if gh.get('truncated') else ''}).")
+        a("")
     if r.get("infrastructure_observations"):
         a("**Infrastructure observations (declared IaC; engineering recommendations, not legal findings):**")
         a("")

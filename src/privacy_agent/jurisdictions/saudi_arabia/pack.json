@@ -2,13 +2,13 @@
   "schema_version": "1",
   "pack_id": "saudi_arabia",
   "name": "Saudi Arabia (selected PDPL checks)",
-  "pack_version": "0.1.1",
+  "pack_version": "0.2.0",
   "coverage_statement": "Selected Personal Data Protection Law articles. The Implementing Regulations and the Regulation on Personal Data Transfer outside the Kingdom were not reviewed, so transfer safeguards, exemptions and deadlines are not evaluated in detail. NCA cybersecurity controls and sector modules (SAMA, health, government/NDMO) are separate and not implemented.",
   "not_covered": [
     "Implementing Regulations (consent, DPO, registration, breach timelines)",
     "Transfer Regulation details (SCCs, BCRs, risk assessment)",
     "NCA ECC/CCC/DCC cybersecurity controls",
-    "Sector modules: SAMA, health (MOH), government (NDMO) - upstream summaries kept as unverified reference material only",
+    "Sector modules: SAMA, health (MOH), government (NDMO) - placeholders only (SA-SAMA-00, SA-HEALTH-00, SA-GOV-00); upstream notes kept as unverified reference material",
     "Records of processing (Art 31) - not evaluated in this release"
   ],
   "sources": [
@@ -33,15 +33,30 @@
       "review_note": "Located on the official platform on 2026-12-11; its content was not reviewed by this project."
     }
   ],
-  "home_countries_group": ["SA"],
+  "home_countries_group": [
+    "SA"
+  ],
   "home_assumption": "Only Saudi Arabia (SA) is inside the perimeter. AWS me-central-1 is in the UAE and me-south-1 in Bahrain; neither is in the Kingdom.",
   "applicability": {
-    "condition": {"any": [
-      {"fact": "markets.saudi_arabia.processes_in_kingdom", "equals": true},
-      {"fact": "markets.saudi_arabia.processes_residents_data", "equals": true}
-    ]},
+    "condition": {
+      "any": [
+        {
+          "fact": "markets.saudi_arabia.processes_in_kingdom",
+          "equals": true
+        },
+        {
+          "fact": "markets.saudi_arabia.processes_residents_data",
+          "equals": true
+        }
+      ]
+    },
     "rationale": "PDPL Art 2: any processing of personal data in the Kingdom, including processing by entities outside the Kingdom of personal data of individuals residing in the Kingdom (purely personal/family use excluded).",
-    "source_refs": [{"source": "pdpl", "provision": "Art 2"}]
+    "source_refs": [
+      {
+        "source": "pdpl",
+        "provision": "Art 2"
+      }
+    ]
   },
   "questions": {
     "markets.saudi_arabia.processes_in_kingdom": "Is any of this processing carried out in Saudi Arabia?",
@@ -49,95 +64,353 @@
   },
   "rules": [
     {
-      "rule_id": "SA-PDPL-PROC-01", "version": "0.1.0", "implemented": true,
-      "topic": "external_disclosure", "control": "provider_agreement", "category": "legal_requirement",
+      "rule_id": "SA-PDPL-PROC-01",
+      "version": "0.1.0",
+      "implemented": true,
+      "topic": "external_disclosure",
+      "control": "provider_agreement",
+      "category": "legal_requirement",
       "title": "Processor selection with adequate safeguards",
       "requirement": "When choosing a processor, the controller selects one providing adequate safeguards, verifies its compliance, and remains responsible.",
-      "evaluator": "provider_agreement", "params": {"doc_type": "provider_agreement"},
-      "required_evidence": ["Provider role", "Agreement / due-diligence record for the provider"],
-      "source_refs": [{"source": "pdpl", "provision": "Art 8"}],
+      "evaluator": "provider_agreement",
+      "params": {
+        "doc_type": "provider_agreement"
+      },
+      "required_evidence": [
+        "Provider role",
+        "Agreement / due-diligence record for the provider"
+      ],
+      "source_refs": [
+        {
+          "source": "pdpl",
+          "provision": "Art 8"
+        }
+      ],
       "severity": "medium",
       "recommendation": "Keep the provider agreement and a record of the safeguards verified."
     },
     {
-      "rule_id": "SA-PDPL-RET-01", "version": "0.1.0", "implemented": true,
-      "topic": "retention_deletion", "control": "retention_control", "category": "legal_requirement",
+      "rule_id": "SA-PDPL-RET-01",
+      "version": "0.1.0",
+      "implemented": true,
+      "topic": "retention_deletion",
+      "control": "retention_control",
+      "category": "legal_requirement",
       "title": "Destruction when the purpose ends",
       "requirement": "Destroy personal data without delay when the purpose ends (unless identifiers are removed), subject to statutory retention periods and pending litigation (Art 18(2)); stop collecting and destroy data no longer needed (Art 11).",
-      "evaluator": "retention_defined", "params": {},
-      "required_evidence": ["Retention period or purge mechanism per store", "Provider-side retention terms"],
-      "source_refs": [{"source": "pdpl", "provision": "Art 18"}, {"source": "pdpl", "provision": "Art 11"}],
+      "evaluator": "retention_defined",
+      "params": {},
+      "required_evidence": [
+        "Retention period or purge mechanism per store",
+        "Provider-side retention terms"
+      ],
+      "source_refs": [
+        {
+          "source": "pdpl",
+          "provision": "Art 18"
+        },
+        {
+          "source": "pdpl",
+          "provision": "Art 11"
+        }
+      ],
       "severity": "medium",
       "recommendation": "Define purpose-based retention per store and implement destruction jobs."
     },
     {
-      "rule_id": "SA-PDPL-NOT-01", "version": "0.1.0", "implemented": true,
-      "topic": "retention_deletion", "control": "retention_notice", "category": "legal_requirement",
+      "rule_id": "SA-PDPL-NOT-01",
+      "version": "0.1.0",
+      "implemented": true,
+      "topic": "retention_deletion",
+      "control": "retention_notice",
+      "category": "legal_requirement",
       "title": "Privacy policy covers storage and destruction",
       "requirement": "A privacy policy available at collection covers purpose, data collected, means of collection, storage, processing, destruction and data subject rights.",
-      "evaluator": "notice_discloses", "params": {"attribute": "discloses_retention"},
-      "required_evidence": ["Privacy policy"],
-      "source_refs": [{"source": "pdpl", "provision": "Art 12"}],
+      "evaluator": "notice_discloses",
+      "params": {
+        "attribute": "discloses_retention"
+      },
+      "required_evidence": [
+        "Privacy policy"
+      ],
+      "source_refs": [
+        {
+          "source": "pdpl",
+          "provision": "Art 12"
+        }
+      ],
       "severity": "low",
       "recommendation": "Describe storage and destruction of prompts, logs and indexed documents in the privacy policy."
     },
     {
-      "rule_id": "SA-PDPL-MIN-01", "version": "0.1.0", "implemented": true,
-      "topic": "retention_deletion", "control": "log_minimization", "category": "legal_requirement",
+      "rule_id": "SA-PDPL-MIN-01",
+      "version": "0.1.0",
+      "implemented": true,
+      "topic": "retention_deletion",
+      "control": "log_minimization",
+      "category": "legal_requirement",
       "title": "Minimum necessary content (logs)",
       "requirement": "Personal data collected is limited to the minimum necessary for the purpose.",
-      "evaluator": "log_minimization", "params": {},
-      "required_evidence": ["Log statements and redaction"],
-      "source_refs": [{"source": "pdpl", "provision": "Art 11"}],
+      "evaluator": "log_minimization",
+      "params": {},
+      "required_evidence": [
+        "Log statements and redaction"
+      ],
+      "source_refs": [
+        {
+          "source": "pdpl",
+          "provision": "Art 11"
+        }
+      ],
       "severity": "low",
       "recommendation": "Avoid logging raw prompts or personal-data fields."
     },
     {
-      "rule_id": "SA-PDPL-DEL-01", "version": "0.1.0", "implemented": true,
-      "topic": "retention_deletion", "control": "deletion_capability", "category": "legal_requirement",
+      "rule_id": "SA-PDPL-DEL-01",
+      "version": "0.1.0",
+      "implemented": true,
+      "topic": "retention_deletion",
+      "control": "deletion_capability",
+      "category": "legal_requirement",
       "title": "Destruction on request of data no longer needed",
       "requirement": "Data subjects may request destruction of their personal data that is no longer needed, subject to Art 18.",
-      "evaluator": "deletion_supported", "params": {"propagate_to_providers": false},
-      "required_evidence": ["Subject-scoped delete path for each store"],
-      "source_refs": [{"source": "pdpl", "provision": "Art 4"}, {"source": "pdpl", "provision": "Art 18"}],
+      "evaluator": "deletion_supported",
+      "params": {
+        "propagate_to_providers": false
+      },
+      "required_evidence": [
+        "Subject-scoped delete path for each store"
+      ],
+      "source_refs": [
+        {
+          "source": "pdpl",
+          "provision": "Art 4"
+        },
+        {
+          "source": "pdpl",
+          "provision": "Art 18"
+        }
+      ],
       "severity": "medium",
       "recommendation": "Implement subject-scoped destruction for each store."
     },
     {
-      "rule_id": "SA-PDPL-XB-01", "version": "0.1.0", "implemented": true,
-      "topic": "cross_border", "control": "transfer_mechanism", "category": "legal_requirement",
+      "rule_id": "SA-PDPL-XB-01",
+      "version": "0.2.0",
+      "implemented": true,
+      "topic": "cross_border",
+      "control": "transfer_mechanism",
+      "category": "legal_requirement",
       "title": "Transfer or disclosure outside the Kingdom",
       "requirement": "Transfers outside the Kingdom are limited to the Art 29(1) purposes and meet Art 29(2) conditions (no harm to national security or vital interests; adequate protection not less than the PDPL per the competent authority's assessment; minimum necessary data), with details and exemptions in the Transfer Regulation (not reviewed).",
       "evaluator": "transfer_mechanism",
-      "params": {"doc_type": "transfer_mechanism", "collection_location_fact": "markets.saudi_arabia.processes_in_kingdom", "mechanism": "PDPL Art 29 purposes and conditions; Transfer Regulation safeguards (not reviewed by this project)"},
-      "required_evidence": ["Processing location of each destination", "Documented Art 29 basis and safeguard"],
-      "source_refs": [{"source": "pdpl", "provision": "Art 29"}, {"source": "sa-transfer-reg", "provision": "whole regulation (not reviewed)"}],
+      "params": {
+        "doc_type": "transfer_mechanism",
+        "collection_location_fact": "markets.saudi_arabia.processes_in_kingdom",
+        "mechanism": "PDPL Art 29 purposes and conditions; Transfer Regulation safeguards (not reviewed by this project)",
+        "sector_inputs": {
+          "financial": "Financial sector: whether SAMA cloud/outsourcing rules require approval or in-Kingdom hosting for this data (upstream summary, not verified by this project); see references/sectors/sama.md and references/transfer-rules.md - not evaluated",
+          "health": "Health sector: whether MOH/health data rules expect in-Kingdom processing for this data (upstream summary, not verified by this project); see references/sectors/health.md - not evaluated",
+          "government": "Government sector: whether NDMO classification or government cloud policy keeps this data in the Kingdom (upstream summary, not verified by this project); see references/sectors/government.md - not evaluated"
+        }
+      },
+      "required_evidence": [
+        "Processing location of each destination",
+        "Documented Art 29 basis and safeguard"
+      ],
+      "source_refs": [
+        {
+          "source": "pdpl",
+          "provision": "Art 29"
+        },
+        {
+          "source": "sa-transfer-reg",
+          "provision": "whole regulation (not reviewed)"
+        }
+      ],
       "severity": "high",
       "recommendation": "Confirm processing locations and document the Art 29 basis and safeguard for each non-Kingdom destination."
     },
     {
-      "rule_id": "SA-PDPL-NOT-02", "version": "0.1.0", "implemented": true,
-      "topic": "cross_border", "control": "transfer_notice", "category": "legal_requirement",
+      "rule_id": "SA-PDPL-NOT-02",
+      "version": "0.1.0",
+      "implemented": true,
+      "topic": "cross_border",
+      "control": "transfer_notice",
+      "category": "legal_requirement",
       "title": "Notice at collection states processing outside the Kingdom",
       "requirement": "When collecting directly, inform the data subject whether the data will be transferred, disclosed or processed outside the Kingdom.",
-      "evaluator": "notice_discloses", "params": {"attribute": "discloses_cross_border_transfer", "only_if_transfer": true},
-      "required_evidence": ["Collection notice / privacy policy"],
-      "source_refs": [{"source": "pdpl", "provision": "Art 13"}],
+      "evaluator": "notice_discloses",
+      "params": {
+        "attribute": "discloses_cross_border_transfer",
+        "only_if_transfer": true
+      },
+      "required_evidence": [
+        "Collection notice / privacy policy"
+      ],
+      "source_refs": [
+        {
+          "source": "pdpl",
+          "provision": "Art 13"
+        }
+      ],
       "severity": "low",
       "recommendation": "State in the collection notice that prompts may be processed outside the Kingdom, where that is the case."
+    },
+    {
+      "rule_id": "SA-SAMA-00",
+      "version": "0.0.0",
+      "implemented": false,
+      "topic": "other",
+      "control": "sector_module_financial",
+      "category": "sector_control",
+      "title": "SAMA financial-sector module (placeholder)",
+      "requirement": "Planned sector module. Upstream lists the SAMA Cyber Security Framework, cloud computing and outsourcing rules, credit data and KYC/AML. (upstream summary, not verified by this project) No evaluator exists; nothing is checked.",
+      "evaluator": null,
+      "params": {},
+      "required_evidence": [],
+      "source_refs": [],
+      "severity": "info",
+      "recommendation": "Review the sector requirements with a specialist; the upstream note in references/sectors/sama.md lists starting points.",
+      "applicability": {
+        "condition": {
+          "fact": "sector",
+          "contains": "financial"
+        },
+        "rationale": "Only relevant when the declared sector includes 'financial'."
+      },
+      "reference": "references/sectors/sama.md"
+    },
+    {
+      "rule_id": "SA-HEALTH-00",
+      "version": "0.0.0",
+      "implemented": false,
+      "topic": "other",
+      "control": "sector_module_health",
+      "category": "sector_control",
+      "title": "Health-sector module (placeholder)",
+      "requirement": "Planned sector module. Upstream lists PDPL health-data provisions, MOH eHealth and SHIE policies, and NCA controls for hosting. (upstream summary, not verified by this project) No evaluator exists; nothing is checked.",
+      "evaluator": null,
+      "params": {},
+      "required_evidence": [],
+      "source_refs": [],
+      "severity": "info",
+      "recommendation": "Review the sector requirements with a specialist; the upstream note in references/sectors/health.md lists starting points.",
+      "applicability": {
+        "condition": {
+          "fact": "sector",
+          "contains": "health"
+        },
+        "rationale": "Only relevant when the declared sector includes 'health'."
+      },
+      "reference": "references/sectors/health.md"
+    },
+    {
+      "rule_id": "SA-GOV-00",
+      "version": "0.0.0",
+      "implemented": false,
+      "topic": "other",
+      "control": "sector_module_government",
+      "category": "sector_control",
+      "title": "Government-sector module (placeholder)",
+      "requirement": "Planned sector module. Upstream lists NDMO data management, classification and sharing policies, DGA standards and mandatory NCA ECC. (upstream summary, not verified by this project) No evaluator exists; nothing is checked.",
+      "evaluator": null,
+      "params": {},
+      "required_evidence": [],
+      "source_refs": [],
+      "severity": "info",
+      "recommendation": "Review the sector requirements with a specialist; the upstream note in references/sectors/government.md lists starting points.",
+      "applicability": {
+        "condition": {
+          "fact": "sector",
+          "contains": "government"
+        },
+        "rationale": "Only relevant when the declared sector includes 'government'."
+      },
+      "reference": "references/sectors/government.md"
     }
   ],
   "topic_notes": {},
   "reference_material": [
-    {"path": "references/pdpl-law.md", "title": "PDPL article summary", "origin": "AliCreating/PDPL pdpl-audit 0.1.0", "review_status": "unverified", "used_as_rule_source": false, "note": "Verbatim upstream pdpl-audit 0.1.0 summary (MIT); secondary material, not verified by this project and not used as a rule source."},
-    {"path": "references/implementing-regs.md", "title": "Implementing Regulations summary", "origin": "AliCreating/PDPL pdpl-audit 0.1.0", "review_status": "unverified", "used_as_rule_source": false, "note": "Verbatim upstream pdpl-audit 0.1.0 summary (MIT); secondary material, not verified by this project and not used as a rule source."},
-    {"path": "references/transfer-rules.md", "title": "Transfer Regulation, SCCs and risk assessment summary", "origin": "AliCreating/PDPL pdpl-audit 0.1.0", "review_status": "unverified", "used_as_rule_source": false, "note": "Verbatim upstream pdpl-audit 0.1.0 summary (MIT); secondary material, not verified by this project and not used as a rule source."},
-    {"path": "references/nca-controls.md", "title": "NCA ECC/CCC/DCC software-relevant subset", "origin": "AliCreating/PDPL pdpl-audit 0.1.0", "review_status": "unverified", "used_as_rule_source": false, "note": "Verbatim upstream pdpl-audit 0.1.0 summary (MIT); secondary material, not verified by this project and not used as a rule source."},
-    {"path": "references/sensitive-data-map.md", "title": "Saudi identifier patterns and sensitive field dictionary", "origin": "AliCreating/PDPL pdpl-audit 0.1.0", "review_status": "unverified", "used_as_rule_source": false, "note": "Verbatim upstream pdpl-audit 0.1.0 summary (MIT); secondary material, not verified by this project and not used as a rule source."},
-    {"path": "references/checks-catalog.md", "title": "Upstream checks catalogue and scoring", "origin": "AliCreating/PDPL pdpl-audit 0.1.0", "review_status": "unverified", "used_as_rule_source": false, "note": "Verbatim upstream pdpl-audit 0.1.0 summary (MIT); secondary material, not verified by this project and not used as a rule source."},
-    {"path": "references/sources.md", "title": "Upstream official and secondary source list", "origin": "AliCreating/PDPL pdpl-audit 0.1.0", "review_status": "unverified", "used_as_rule_source": false, "note": "Verbatim upstream pdpl-audit 0.1.0 summary (MIT); secondary material, not verified by this project and not used as a rule source."},
-    {"path": "references/sectors/sama.md", "title": "Sector module: financial (SAMA)", "origin": "AliCreating/PDPL pdpl-audit 0.1.0", "review_status": "unverified", "used_as_rule_source": false, "note": "Verbatim upstream pdpl-audit 0.1.0 summary (MIT); secondary material, not verified by this project and not used as a rule source."},
-    {"path": "references/sectors/health.md", "title": "Sector module: health (MOH/SHIE)", "origin": "AliCreating/PDPL pdpl-audit 0.1.0", "review_status": "unverified", "used_as_rule_source": false, "note": "Verbatim upstream pdpl-audit 0.1.0 summary (MIT); secondary material, not verified by this project and not used as a rule source."},
-    {"path": "references/sectors/government.md", "title": "Sector module: government (NDMO/DGA/NCA)", "origin": "AliCreating/PDPL pdpl-audit 0.1.0", "review_status": "unverified", "used_as_rule_source": false, "note": "Verbatim upstream pdpl-audit 0.1.0 summary (MIT); secondary material, not verified by this project and not used as a rule source."}
+    {
+      "path": "references/pdpl-law.md",
+      "title": "PDPL article summary",
+      "origin": "AliCreating/PDPL pdpl-audit 0.1.0",
+      "review_status": "unverified",
+      "used_as_rule_source": false,
+      "note": "Verbatim upstream pdpl-audit 0.1.0 summary (MIT); secondary material, not verified by this project and not used as a rule source."
+    },
+    {
+      "path": "references/implementing-regs.md",
+      "title": "Implementing Regulations summary",
+      "origin": "AliCreating/PDPL pdpl-audit 0.1.0",
+      "review_status": "unverified",
+      "used_as_rule_source": false,
+      "note": "Verbatim upstream pdpl-audit 0.1.0 summary (MIT); secondary material, not verified by this project and not used as a rule source."
+    },
+    {
+      "path": "references/transfer-rules.md",
+      "title": "Transfer Regulation, SCCs and risk assessment summary",
+      "origin": "AliCreating/PDPL pdpl-audit 0.1.0",
+      "review_status": "unverified",
+      "used_as_rule_source": false,
+      "note": "Verbatim upstream pdpl-audit 0.1.0 summary (MIT); secondary material, not verified by this project and not used as a rule source."
+    },
+    {
+      "path": "references/nca-controls.md",
+      "title": "NCA ECC/CCC/DCC software-relevant subset",
+      "origin": "AliCreating/PDPL pdpl-audit 0.1.0",
+      "review_status": "unverified",
+      "used_as_rule_source": false,
+      "note": "Verbatim upstream pdpl-audit 0.1.0 summary (MIT); secondary material, not verified by this project and not used as a rule source."
+    },
+    {
+      "path": "references/sensitive-data-map.md",
+      "title": "Saudi identifier patterns and sensitive field dictionary",
+      "origin": "AliCreating/PDPL pdpl-audit 0.1.0",
+      "review_status": "unverified",
+      "used_as_rule_source": false,
+      "note": "Verbatim upstream pdpl-audit 0.1.0 summary (MIT); secondary material, not verified by this project and not used as a rule source."
+    },
+    {
+      "path": "references/checks-catalog.md",
+      "title": "Upstream checks catalogue and scoring",
+      "origin": "AliCreating/PDPL pdpl-audit 0.1.0",
+      "review_status": "unverified",
+      "used_as_rule_source": false,
+      "note": "Verbatim upstream pdpl-audit 0.1.0 summary (MIT); secondary material, not verified by this project and not used as a rule source."
+    },
+    {
+      "path": "references/sources.md",
+      "title": "Upstream official and secondary source list",
+      "origin": "AliCreating/PDPL pdpl-audit 0.1.0",
+      "review_status": "unverified",
+      "used_as_rule_source": false,
+      "note": "Verbatim upstream pdpl-audit 0.1.0 summary (MIT); secondary material, not verified by this project and not used as a rule source."
+    },
+    {
+      "path": "references/sectors/sama.md",
+      "title": "Sector module: financial (SAMA)",
+      "origin": "AliCreating/PDPL pdpl-audit 0.1.0",
+      "review_status": "unverified",
+      "used_as_rule_source": false,
+      "note": "Verbatim upstream pdpl-audit 0.1.0 summary (MIT); secondary material, not verified by this project and not used as a rule source."
+    },
+    {
+      "path": "references/sectors/health.md",
+      "title": "Sector module: health (MOH/SHIE)",
+      "origin": "AliCreating/PDPL pdpl-audit 0.1.0",
+      "review_status": "unverified",
+      "used_as_rule_source": false,
+      "note": "Verbatim upstream pdpl-audit 0.1.0 summary (MIT); secondary material, not verified by this project and not used as a rule source."
+    },
+    {
+      "path": "references/sectors/government.md",
+      "title": "Sector module: government (NDMO/DGA/NCA)",
+      "origin": "AliCreating/PDPL pdpl-audit 0.1.0",
+      "review_status": "unverified",
+      "used_as_rule_source": false,
+      "note": "Verbatim upstream pdpl-audit 0.1.0 summary (MIT); secondary material, not verified by this project and not used as a rule source."
+    }
   ]
 }

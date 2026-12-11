@@ -51,6 +51,7 @@ def scope(doc_status, role, countries, facts=True):
     }
     if facts:
         s["facts"]["china"] = {"cross_border_pathway": "standard_contract", "ciio_or_volume_threshold": False}
+        s["sector"] = "general"          # fully declared scenarios state the sector; "unknown" leaves it null
     s["processing_activities"][0].update(role="controller", data_categories=["contact details"], data_subjects=["users"])
     s["providers"] = [{"name": "OpenAI", "role": role, "processing_countries": countries,
                        "receives_data_categories": ["contact details"]}]

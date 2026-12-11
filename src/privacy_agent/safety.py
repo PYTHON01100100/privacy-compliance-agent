@@ -189,6 +189,7 @@ _PII_TEXT_PATTERNS = [
     re.compile(r"\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b"),            # IBAN-like
     re.compile(r"(?<![\w])\+?\d[\d \-]{7,}\d(?![\w])"),          # long digit runs: phones, IDs, cards
     re.compile(r"\b\d{17}[\dXx]\b"),                             # CN resident ID shape
+    re.compile(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])"),       # IPv4 addresses
 ]
 
 

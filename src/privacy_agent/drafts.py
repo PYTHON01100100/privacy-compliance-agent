@@ -95,7 +95,7 @@ def notice_points(report: Dict[str, Any]) -> str:
     L = ["# Privacy-notice points (draft)", "", HEADER, "",
          "Each point is a fact the notice may need to reflect. Wording and legal sufficiency require review.", ""]
     for n in report["flows"]["nodes"]:
-        if n["type"] not in ("model_provider", "declared_provider", "vector_store", "iac_store", "log_store", "unknown_destination"):
+        if n["type"] not in ("model_provider", "external_service", "declared_provider", "vector_store", "iac_store", "log_store", "unknown_destination"):
             continue
         edges = [e for e in report["flows"]["edges"] if e["to"] == n["id"]]
         if not any(e["personal_data"] in ("established", "possible") for e in edges):
@@ -140,7 +140,7 @@ def dsr_plan(report: Dict[str, Any]) -> str:
             cap = ("OBSERVED subject-scoped delete" if any(d["attributes"]["by_subject"] for d in mine)
                    else "OBSERVED delete, not subject-scoped" if mine else "none found (OPEN)")
             ids = [d["evidence_id"] for d in mine]
-        elif n["type"] in ("model_provider", "declared_provider"):
+        elif n["type"] in ("model_provider", "external_service", "declared_provider"):
             cap, ids = "provider process required (OPEN): request deletion/confirm retention per provider terms", []
         elif n["type"] == "log_store":
             cap, ids = "rely on bounded retention or log scrubbing (OPEN)", []

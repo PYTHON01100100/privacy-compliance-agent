@@ -24,7 +24,7 @@ def pack_readme(p: Dict) -> str:
         "",
         f"- Pack id: `{pid}` · version **{p['pack_version']}** · rules file: [`pack.json`](pack.json)",
         f"- Run this jurisdiction alone: `privacy-agent audit <project> --scope <scope.json> --packs {pid}` "
-        f"(agent skill: `skills/{AUDIT_SKILLS.get(pid, pid + '-audit')}`)",
+        f"(agent skill: `{AUDIT_SKILLS.get(pid, pid + '-audit')}`, install with `privacy-agent skills install`)",
         "",
         p["coverage_statement"],
         "",
@@ -41,6 +41,10 @@ def pack_readme(p: Dict) -> str:
           "|---|---|---|---|---|---|---|---|---|---|"]
     for r in p["rules"]:
         refs = "; ".join(f"{x['source']} {x['provision']}" for x in r["source_refs"]) or "-"
+        if r.get("reference"):
+            refs = f"reference only: [{r['reference']}]({r['reference']}) (unverified)"
+        if r.get("applicability"):
+            refs += f"<br>Applies when: {r['applicability']['rationale']}"
         L.append(f"| {r['rule_id']} | {r['version']} | {r['topic']} | {r['control']} | "
                  f"{'yes' if r['implemented'] else 'placeholder'} | {r['requirement']} | "
                  f"{'; '.join(r['required_evidence']) or '-'} | {refs} | {r['review_status']} | {r['verified_on'] or '-'} |")

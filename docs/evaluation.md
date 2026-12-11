@@ -13,7 +13,7 @@ All fixtures are synthetic.
 
 ## Measured (2026-12-11, Windows 11, Python 3.14)
 
-- Test suite: 107 tests, all passing (`python -m unittest discover -s tests`).
+- Test suite: 136 tests, all passing (`python -m unittest discover -s tests`).
 - Sample audit runtime: about 0.01 s for `examples/rag_app` (5 runs, min 0.009 s, max 0.010 s).
 - On the synthetic fixtures, every expected finding listed in `EXPECTED.md` is asserted by tests.
 

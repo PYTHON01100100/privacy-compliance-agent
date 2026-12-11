@@ -14,6 +14,7 @@ from privacy_agent.engine import run_audit
 from privacy_agent.packdocs import AUDIT_SKILLS, generate
 from privacy_agent.packs import DEFAULT_PACKS, available_packs, pack_path
 from privacy_agent.report import split_report, to_markdown, validate_report
+from privacy_agent.skills_install import SKILLS_DIR
 
 
 class PackFolderTests(unittest.TestCase):
@@ -91,7 +92,7 @@ class SkillTests(unittest.TestCase):
     def test_one_skill_per_jurisdiction(self):
         names = set()
         for pid, skill in AUDIT_SKILLS.items():
-            with open(os.path.join(ROOT, "skills", skill, "SKILL.md"), encoding="utf-8") as fh:
+            with open(os.path.join(SKILLS_DIR, skill, "SKILL.md"), encoding="utf-8") as fh:
                 t = fh.read()
             m = re.match(r"---\nname: ([a-z-]+)\ndescription: .+\n---\n", t)
             self.assertIsNotNone(m, skill)
@@ -100,7 +101,8 @@ class SkillTests(unittest.TestCase):
             names.add(skill)
         self.assertEqual(set(AUDIT_SKILLS), set(DEFAULT_PACKS))
         self.assertNotIn("pdpl-audit", names)   # would collide with the upstream skill when both are installed
-        self.assertIn("unverified", open(os.path.join(ROOT, "skills", "eu-audit", "SKILL.md"), encoding="utf-8").read())
+        with open(os.path.join(SKILLS_DIR, "eu-audit", "SKILL.md"), encoding="utf-8") as fh:
+            self.assertIn("unverified", fh.read())
 
 
 if __name__ == "__main__":
