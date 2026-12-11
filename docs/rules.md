@@ -8,7 +8,7 @@ Each jurisdiction is maintained and reviewed separately in its own folder:
 |---|---|---|---|---|---|
 | China (selected PIPL checks) | `china` | 0.1.0 | 8/8 | provision_text_checked | [jurisdictions/china/README.md](../src/privacy_agent/jurisdictions/china/README.md) |
 | European Union (selected GDPR checks) | `eu` | 0.1.0 | 7/8 | unverified | [jurisdictions/eu/README.md](../src/privacy_agent/jurisdictions/eu/README.md) |
-| Saudi Arabia (selected PDPL checks) | `saudi_arabia` | 0.1.1 | 7/7 | provision_text_checked, unverified | [jurisdictions/saudi_arabia/README.md](../src/privacy_agent/jurisdictions/saudi_arabia/README.md) |
+| Saudi Arabia (selected PDPL checks) | `saudi_arabia` | 0.2.0 | 7/10 | provision_text_checked, unverified | [jurisdictions/saudi_arabia/README.md](../src/privacy_agent/jurisdictions/saudi_arabia/README.md) |
 | US/California (selected CCPA/CPRA checks) | `us_california` | 0.1.0 | 5/5 | provision_text_checked | [jurisdictions/us_california/README.md](../src/privacy_agent/jurisdictions/us_california/README.md) |
 
 `unverified` = not checked against an official text by this project; `provision_text_checked` = provision location and gist checked against an official text with machine-assisted reading on the date shown - **not a legal review**; `legal_reviewed` = reviewed by a qualified person (none yet).

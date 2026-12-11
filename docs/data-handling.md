@@ -14,11 +14,13 @@ covered by a test in `tests/test_protection.py` unless marked otherwise.
 - **Masking.** Personal-data matches are masked at detection time (first 2 and last 2 characters kept,
   values of 8 characters or fewer fully masked). Secrets are reported by type and `file:line` only.
   Code snippets, report text, CI summaries, annotations and error messages pass through a masking
-  filter for emails, long digit runs, IBAN-like strings, Chinese ID shapes and common key formats.
+  filter for emails, long digit runs, IBAN-like strings, Chinese ID shapes, IPv4 addresses and common key formats.
 - **Minimum evidence.** Per-file counts and at most two masked samples per type; one source line
   (masked, truncated to 160 characters) per code evidence item.
 - **Error paths.** CLI errors print a masked message without file content; tracebacks are suppressed
   unless `PRIVACY_AGENT_DEBUG` is set (do not set it on real data).
+- **Git history (opt-in).** `--git-history N` runs `git log -p` on the scanned folder with external diff, textconv, fsmonitor and system configuration disabled (tested against a repository whose config tries to run a program). Values found in history are masked like any other evidence.
+- **Skill installation.** `privacy-agent skills install` only copies the bundled `SKILL.md` folders into the chosen agent folder; it downloads nothing and edits no agent configuration.
 - **Retention of outputs.** The tool writes only to the `--out` directory (and `--out` files of
   `patch`/`draft`). Patch validation uses a temporary directory that is deleted automatically.
   Delete the output directory when it is no longer needed; it contains masked evidence and file paths.

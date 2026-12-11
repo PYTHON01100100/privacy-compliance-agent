@@ -126,11 +126,24 @@ def build_flows(col: Collection, scope: Dict[str, Any]) -> Dict[str, Any]:
                 edge(sid, nid, "retrieval_into_prompt", "inferred", ["retrieved_context"] + w.attributes.get("data_labels", []),
                      _pd_status(w.attributes.get("data_labels", []), None), [e.evidence_id, w.evidence_id],
                      "Retrieved documents are sent in the prompt; indexed content determines what is disclosed")
+    # non-LLM third-party services (analytics, error tracking, messaging)
+    for e in col.by_kind("service_call"):
+        prov = e.attributes["provider"]
+        nid = "provider:" + re.sub(r"[^a-z0-9]+", "-", prov.lower()).strip("-")
+        decl = _match_provider(prov, declared_providers)
+        countries = decl.get("processing_countries") if decl else None
+        n = node(nid, prov, "external_service", countries, "declared" if countries else None, [e.evidence_id],
+                 role=(decl or {}).get("role", "unknown"), declared=bool(decl), category=e.attributes["category"])
+        labels = e.attributes.get("data_labels", [])
+        declared_cats = decl.get("receives_data_categories") if decl else None
+        edge("app", nid, "telemetry" if e.attributes["category"] in ("analytics", "error tracking") else "disclosure",
+             "observed", labels, _pd_status(labels, declared_cats), [e.evidence_id],
+             f"{e.attributes['category']} SDK call observed; data content inferred from variable names")
     # declared providers without observed calls
     for d in col.by_kind("declared_provider"):
         a = d.attributes
         if not any(n.get("declared") and _match_provider(n["label"], [a]) for n in nodes.values()) and \
-                not any(_match_provider(n["label"], [a]) for n in nodes.values() if n["type"] == "model_provider"):
+                not any(_match_provider(n["label"], [a]) for n in nodes.values() if n["type"] in ("model_provider", "external_service")):
             nid = "provider:" + re.sub(r"[^a-z0-9]+", "-", a["name"].lower()).strip("-")
             node(nid, a["name"], "declared_provider", a.get("processing_countries"),
                  "declared" if a.get("processing_countries") else None, [d.evidence_id], role=a.get("role", "unknown"),

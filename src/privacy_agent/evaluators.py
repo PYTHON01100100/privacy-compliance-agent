@@ -14,7 +14,7 @@ from .collect import Collection
 from .flows import PD_DECLARED_NONE, PD_ESTABLISHED, PD_POSSIBLE
 from .models import (APPLIES, DOES_NOT_APPLY, NEEDS_EVIDENCE, NOT_APPLICABLE, NOT_EVALUATED, PASSED,
                      POTENTIAL_ISSUE)
-from .scope import get_fact
+from .scope import get_fact, sector_list
 
 DOC_ASSUMPTION = "Document existence is declared/located only; its content was not reviewed by the tool."
 
@@ -56,7 +56,7 @@ class Ctx:
         return [n for n in self.flows["nodes"] if n["type"] in types]
 
     def pd_destinations(self) -> List[Dict[str, Any]]:
-        types = ("model_provider", "declared_provider", "vector_store", "log_store", "unknown_destination",
+        types = ("model_provider", "external_service", "declared_provider", "vector_store", "log_store", "unknown_destination",
                  "iac_store", "remote_access")
         return [n for n in self.nodes_of(*types) if self.pd_of(n["id"]) in (PD_ESTABLISHED, PD_POSSIBLE)]
 
@@ -110,7 +110,7 @@ def _doc_result(ctx: Ctx, subject: str, doc, base_ev: List[str], label: str, pd:
 def provider_agreement(ctx: Ctx, params: Dict[str, Any]) -> List[Result]:
     roles = params.get("roles")
     out = []
-    provs = ctx.nodes_of("model_provider", "declared_provider", "unknown_destination")
+    provs = ctx.nodes_of("model_provider", "external_service", "declared_provider", "unknown_destination")
     if not provs:
         cands = [e.evidence_id for e in ctx.col.by_kind("dependency_candidate") if "AI" in e.attributes["category"]]
         if cands:
@@ -147,7 +147,7 @@ def separate_consent(ctx: Ctx, params: Dict[str, Any]) -> List[Result]:
     context = params["context"]
     out = []
     if context == "provider_disclosure":
-        provs = ctx.nodes_of("model_provider", "declared_provider")
+        provs = ctx.nodes_of("model_provider", "external_service", "declared_provider")
         if not provs:
             return [Result("external providers", NOT_EVALUATED, "low", "No external provider observed or declared.")]
         for n in provs:
@@ -187,6 +187,18 @@ def separate_consent(ctx: Ctx, params: Dict[str, Any]) -> List[Result]:
     return [r]
 
 
+def _sector_inputs(ctx: Ctx, params: Dict[str, Any]) -> List[str]:
+    """Sector-specific open questions for transfers (pack-provided text; not evaluated)."""
+    notes = params.get("sector_inputs") or {}
+    if not notes:
+        return []
+    sectors = sector_list(ctx.scope.get("sector", "general"))
+    if sectors is None:
+        return ["Sector not declared: sector-specific transfer or hosting rules may apply ("
+                + ", ".join(sorted(notes)) + ") - not evaluated"]
+    return [notes[s] for s in sectors if s in notes]
+
+
 def transfer_mechanism(ctx: Ctx, params: Dict[str, Any]) -> List[Result]:
     dests = ctx.pd_destinations()
     if not dests:
@@ -201,7 +213,8 @@ def transfer_mechanism(ctx: Ctx, params: Dict[str, Any]) -> List[Result]:
         if status == "unknown":
             out.append(Result(n["label"], NEEDS_EVIDENCE, "low",
                               "Processing location is unknown; location alone would not decide legality, but the transfer question cannot be framed without it.",
-                              ev, [f"Processing countries of {n['label']} (contract, account settings or IaC)"]))
+                              ev, [f"Processing countries of {n['label']} (contract, account settings or IaC)"]
+                              + _sector_inputs(ctx, params)))
             continue
         if status == "inside":
             assumptions = ["Provider onward transfers/subprocessors not analysed"]
@@ -213,7 +226,7 @@ def transfer_mechanism(ctx: Ctx, params: Dict[str, Any]) -> List[Result]:
                               f"Declared/observed location ({loc}, basis: {n['location_basis']}) is inside the jurisdiction perimeter.",
                               ev, [] if remote is not None else ["Remote/support access countries"], assumptions, DOES_NOT_APPLY))
             continue
-        missing = []
+        missing = _sector_inputs(ctx, params)
         if params.get("pathway_fact") and get_fact(ctx.scope, params["pathway_fact"]) is None:
             missing.append("Declared transfer pathway (" + params["pathway_fact"] + ")")
         if params.get("threshold_fact") and get_fact(ctx.scope, params["threshold_fact"]) is None:
@@ -336,7 +349,7 @@ def retention_defined(ctx: Ctx, params: Dict[str, Any]) -> List[Result]:
                 out.append(Result(n["label"], PASSED, "low", "Lifecycle expiration declared in Terraform.",
                                   ev + [h.evidence_id for h in hits], [], ["Declared IaC, not verified deployed state"]))
                 continue
-        elif t in ("model_provider", "declared_provider"):
+        elif t in ("model_provider", "external_service", "declared_provider"):
             store_ev = [e.evidence_id for e in rs if e.attributes.get("target") == "provider_request"]
             r = _doc_result(ctx, n["label"], ctx.doc("provider_retention_terms", n["label"]), ev + store_ev,
                             f"Provider retention terms for {n['label']}", pd)
@@ -346,8 +359,7 @@ def retention_defined(ctx: Ctx, params: Dict[str, Any]) -> List[Result]:
             out.append(r)
             continue
         out.append(_doc_result(ctx, n["label"], ctx.doc("retention_schedule"), ev,
-                               f"Retention period for {n['label']}", pd,
-                               ["Retention period or purge mechanism for " + n["label"]]))
+                               f"Retention period or purge mechanism for {n['label']}", pd))
     return out
 
 
@@ -386,7 +398,7 @@ def deletion_supported(ctx: Ctx, params: Dict[str, Any]) -> List[Result]:
             out.append(Result(n["label"], NEEDS_EVIDENCE, "low", "Deletion path for declared infrastructure is unknown.",
                               ev, ["Deletion procedure for " + n["label"]]))
     if params.get("propagate_to_providers"):
-        for n in ctx.nodes_of("model_provider", "declared_provider"):
+        for n in ctx.nodes_of("model_provider", "external_service", "declared_provider"):
             pd = ctx.pd_of(n["id"])
             if pd not in (PD_ESTABLISHED, PD_POSSIBLE):
                 continue
@@ -407,7 +419,7 @@ def deletion_supported(ctx: Ctx, params: Dict[str, Any]) -> List[Result]:
 
 def document_required(ctx: Ctx, params: Dict[str, Any]) -> List[Result]:
     dests = ctx.pd_destinations()
-    external = [n for n in dests if n["type"] in ("model_provider", "declared_provider", "unknown_destination")]
+    external = [n for n in dests if n["type"] in ("model_provider", "external_service", "declared_provider", "unknown_destination")]
     outside = [n for n in dests if ctx.location_status(n) == "outside"]
     if not dests:
         return [Result(params["doc_type"], NOT_EVALUATED, "low", "No destination with personal data established.")]

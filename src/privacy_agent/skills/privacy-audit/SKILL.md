@@ -31,7 +31,7 @@ every finding. Your job is to gather scope facts, run it, and explain its output
 ## Workflow
 
 1. **Install check:** `privacy-agent --version`. If missing, ask the user to install the
-   package (`pip install <path-to-privacy-compliance-agent>`); do not install it silently.
+   package (`pip install <path-or-URL-of-privacy-compliance-agent>`); do not install it silently.
 2. **Scope profile:** if the user has none, run `privacy-agent scope init --out privacy-scope.json`
    and fill it **only with facts the user states**. Leave unknowns as `null`; never guess
    markets, roles, provider locations or document status. Validate with
@@ -50,6 +50,19 @@ every finding. Your job is to gather scope facts, run it, and explain its output
 6. Offer next steps; do not modify code unless the user picks a specific finding. For
    narrow fixes use `privacy-agent patch suggest` (see the project README), show the diff,
    and let the user apply it.
+
+## Optional steps (ask first)
+
+- **Git history:** add `--git-history 200` (or another bound) only if the user agrees. It reads lines
+  added in recent commits for personal data and secrets; results stay masked.
+- **Source currency:** the report lists sources that were never reviewed or are older than 180 days.
+  If the user allows web access, you may check the official source URLs in the pack for later changes.
+  Report what you found under "Model-generated source check - not part of the deterministic findings".
+  Never edit `pack.json` or change findings yourself; propose a pack update for human review instead.
+- **Open items:** the report's "Open items to provide" list is the shortest path to resolving
+  `Needs evidence` results; offer to help the user fill the scope profile from it (facts they state only).
+- **Repository hygiene:** mention `[action]` items (real-looking personal data, dumps, possible secrets,
+  `.env` not ignored) separately from legal findings.
 
 ## Output shape for your reply
 

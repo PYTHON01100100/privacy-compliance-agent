@@ -14,6 +14,7 @@ from .safety import DEFAULT_MAX_FILE_BYTES, DEFAULT_MAX_FILES, ScanLimits, ScanR
 from .scope import ScopeError, load_scope, save_scope, template, unanswered_questions
 from .ci import ConfigError
 from .patches import PatchError
+from .skills_install import InstallError
 
 
 def _write(path: str, text: str) -> None:
@@ -27,7 +28,7 @@ def cmd_audit(a) -> int:
     scope = load_scope(a.scope)
     limits = ScanLimits(max_file_bytes=a.max_file_bytes, max_files=a.max_files)
     report = run_audit(a.target, scope, a.packs.split(",") if a.packs else None, limits=limits,
-                       excludes=a.exclude or [])
+                       excludes=a.exclude or [], git_history=a.git_history)
     errs = validate_report(report)
     if errs:
         print("internal error: report failed validation: " + "; ".join(errs[:5]), file=sys.stderr)
@@ -91,6 +92,12 @@ def cmd_packs(a) -> int:
             impl = sum(1 for r in p["rules"] if r["implemented"])
             statuses = sorted({r["review_status"] for r in p["rules"] if r["implemented"]})
             print(f"{p['pack_id']:14} v{p['pack_version']}  rules {impl}/{len(p['rules'])}  review: {', '.join(statuses)}")
+        return 0
+    if a.packs_cmd == "path":
+        path = os.path.dirname(pack_path(a.pack_id))
+        if not os.path.isdir(path):
+            raise PackError(f"pack not found: {a.pack_id}")
+        print(path)
         return 0
     if a.packs_cmd == "docs":
         from .packdocs import generate
@@ -203,6 +210,21 @@ def cmd_draft(a) -> int:
     return 0
 
 
+def cmd_skills(a) -> int:
+    from .skills_install import available, install, target_dir
+    if a.skills_cmd == "list":
+        for name, desc in available().items():
+            print(f"{name:18} {desc[:110]}")
+        return 0
+    target = target_dir(a.agent, a.scope, a.dest)
+    done = install(target, a.only.split(",") if a.only else None, a.force)
+    for d in done:
+        print(f"installed {d}")
+    print("Restart the agent session (or reload skills) to pick them up. The skills call the "
+          "`privacy-agent` CLI, so keep this package installed in the environment the agent uses.")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="privacy-agent", description=__doc__)
     ap.add_argument("--version", action="version", version=f"privacy-agent {__version__}")
@@ -215,6 +237,8 @@ def build_parser() -> argparse.ArgumentParser:
     au.add_argument("--packs", help="comma-separated pack ids (default: eu,us_california,china,saudi_arabia)")
     au.add_argument("--format", default="md,json", help="md,json (default both)")
     au.add_argument("--exclude", action="append", help="glob of paths to exclude (repeatable)")
+    au.add_argument("--git-history", type=int, default=0, metavar="N",
+                    help="also scan lines added in the last N commits for personal data and secrets (default 0 = off)")
     au.add_argument("--split-reports", action="store_true",
                     help="also write one report per jurisdiction (same scan and evidence) for separate review")
     au.add_argument("--max-file-bytes", type=int, default=DEFAULT_MAX_FILE_BYTES)
@@ -238,6 +262,8 @@ def build_parser() -> argparse.ArgumentParser:
     pks.add_parser("list")
     pv = pks.add_parser("validate")
     pv.add_argument("paths", nargs="*")
+    pp = pks.add_parser("path", help="print the folder of one jurisdiction (pack.json, README.md, references/)")
+    pp.add_argument("pack_id")
     pd = pks.add_parser("docs", help="regenerate per-jurisdiction README.md files and the rule index")
     pd.add_argument("--docs-dir", default="docs", help="where to write rules.md (default: docs)")
     pd.add_argument("--check", action="store_true", help="only report outdated files (exit 1 if any)")
@@ -273,6 +299,19 @@ def build_parser() -> argparse.ArgumentParser:
     ps.add_argument("--out", help="write the unified diff here")
     pt.set_defaults(func=cmd_patch)
 
+    sk = sub.add_parser("skills", help="list or install the bundled agent skills (Claude Code, Codex, ...)")
+    sks = sk.add_subparsers(dest="skills_cmd", required=True)
+    sks.add_parser("list")
+    si2 = sks.add_parser("install")
+    si2.add_argument("--agent", default="claude", choices=["claude", "codex", "agents"],
+                     help="claude -> .claude/skills; codex/agents -> .agents/skills (default: claude)")
+    si2.add_argument("--scope", default="user", choices=["user", "project"],
+                     help="user: your home folder; project: the current directory (default: user)")
+    si2.add_argument("--dest", help="install into this folder instead (any other agent)")
+    si2.add_argument("--only", help="comma-separated skill names (default: all)")
+    si2.add_argument("--force", action="store_true", help="replace already installed skills")
+    sk.set_defaults(func=cmd_skills)
+
     dr = sub.add_parser("draft", help="evidence-linked drafts: inventory, notice points, DSR plan")
     dr.add_argument("kind", choices=["inventory", "notice", "dsr-plan"])
     dr.add_argument("--report", required=True)
@@ -286,7 +325,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     a = ap.parse_args(argv)
     try:
         return a.func(a)
-    except (ScopeError, PackError, ScanRootError, ConfigError, PatchError) as exc:
+    except (ScopeError, PackError, ScanRootError, ConfigError, PatchError, InstallError) as exc:
         print(f"error: {mask_text(str(exc))}", file=sys.stderr)
         return 2
     except Exception as exc:  # never echo scanned content in tracebacks
